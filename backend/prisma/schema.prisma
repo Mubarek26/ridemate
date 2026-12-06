@@ -1,0 +1,236 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum TripStatus {
+  open
+  full
+  booked
+  completed
+  cancelled
+}
+
+enum TripMemberRole {
+  creator
+  member
+}
+
+enum TripMemberStatus {
+  requested
+  joined
+  rejected
+  left
+  removed
+  no_show
+}
+
+enum PaymentStatus {
+  pending
+  paid
+}
+
+enum MessageType {
+  text
+  system
+}
+
+model User {
+  id             String   @id @default(uuid()) @db.Uuid
+  phone          String   @unique
+  fullName       String?  @map("full_name")
+  gender         String?
+  avatarUrl      String?  @map("avatar_url")
+  ratingAvg      Decimal  @default(0) @map("rating_avg") @db.Decimal(3, 2)
+  ratingCount    Int      @default(0) @map("rating_count")
+  tripsCompleted Int      @default(0) @map("trips_completed")
+  noShowCount    Int      @default(0) @map("no_show_count")
+  pushToken      String?  @map("push_token")
+  language       String   @default("en")
+  isBanned       Boolean  @default(false) @map("is_banned")
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt      DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  refreshTokens   RefreshToken[]
+  createdTrips    Trip[]         @relation("TripCreator")
+  bookedTrips     Trip[]         @relation("TripBooker")
+  tripMemberships TripMember[]
+  sentMessages    Message[]
+  ratingsGiven    Rating[]       @relation("RatingsGiven")
+  ratingsReceived Rating[]       @relation("RatingsReceived")
+  reportsFiled    Report[]       @relation("ReportsFiled")
+  reportsAgainst  Report[]       @relation("ReportsAgainst")
+  blocksInitiated Block[]        @relation("BlocksInitiated")
+  blocksReceived  Block[]        @relation("BlocksReceived")
+  notifications   Notification[]
+
+  @@map("users")
+}
+
+model OtpCode {
+  id         String    @id @default(uuid()) @db.Uuid
+  phone      String
+  codeHash   String    @map("code_hash")
+  expiresAt  DateTime  @map("expires_at") @db.Timestamptz(6)
+  attempts   Int       @default(0)
+  consumedAt DateTime? @map("consumed_at") @db.Timestamptz(6)
+  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt  DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  @@index([phone, createdAt])
+  @@map("otp_codes")
+}
+
+model RefreshToken {
+  id        String    @id @default(uuid()) @db.Uuid
+  userId    String    @map("user_id") @db.Uuid
+  tokenHash String    @unique @map("token_hash")
+  expiresAt DateTime  @map("expires_at") @db.Timestamptz(6)
+  revokedAt DateTime? @map("revoked_at") @db.Timestamptz(6)
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("refresh_tokens")
+}
+
+model Trip {
+  id               String     @id @default(uuid()) @db.Uuid
+  creatorId        String     @map("creator_id") @db.Uuid
+  pickupLabel      String     @map("pickup_label")
+  pickupLat        Float      @map("pickup_lat")
+  pickupLng        Float      @map("pickup_lng")
+  destLabel        String     @map("dest_label")
+  destLat          Float      @map("dest_lat")
+  destLng          Float      @map("dest_lng")
+  departAt         DateTime   @map("depart_at") @db.Timestamptz(6)
+  seatsTotal       Int        @map("seats_total")
+  seatsTaken       Int        @default(1) @map("seats_taken")
+  estimatedFareEtb Int?       @map("estimated_fare_etb")
+  finalFareEtb     Int?       @map("final_fare_etb")
+  bookerId         String?    @map("booker_id") @db.Uuid
+  womenOnly        Boolean    @default(false) @map("women_only")
+  notes            String?
+  status           TripStatus @default(open)
+  reminderSent     Boolean    @default(false) @map("reminder_sent")
+  createdAt        DateTime   @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt        DateTime   @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  creator  User         @relation("TripCreator", fields: [creatorId], references: [id], onDelete: Cascade)
+  booker   User?        @relation("TripBooker", fields: [bookerId], references: [id], onDelete: SetNull)
+  members  TripMember[]
+  messages Message[]
+  ratings  Rating[]
+  reports  Report[]
+
+  @@index([departAt, status])
+  @@index([status, departAt])
+  @@map("trips")
+}
+
+model TripMember {
+  id             String           @id @default(uuid()) @db.Uuid
+  tripId         String           @map("trip_id") @db.Uuid
+  userId         String           @map("user_id") @db.Uuid
+  role           TripMemberRole
+  status         TripMemberStatus
+  shareEtb       Int?             @map("share_etb")
+  shareConfirmed Boolean          @default(false) @map("share_confirmed")
+  paymentStatus  PaymentStatus    @default(pending) @map("payment_status")
+  createdAt      DateTime         @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt      DateTime         @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  trip Trip @relation(fields: [tripId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([tripId, userId])
+  @@index([userId, status])
+  @@map("trip_members")
+}
+
+model Message {
+  id        String      @id @default(uuid()) @db.Uuid
+  tripId    String      @map("trip_id") @db.Uuid
+  senderId  String?     @map("sender_id") @db.Uuid
+  body      String
+  type      MessageType @default(text)
+  createdAt DateTime    @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime    @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  trip   Trip  @relation(fields: [tripId], references: [id], onDelete: Cascade)
+  sender User? @relation(fields: [senderId], references: [id], onDelete: SetNull)
+
+  @@index([tripId, createdAt])
+  @@map("messages")
+}
+
+model Rating {
+  id        String   @id @default(uuid()) @db.Uuid
+  tripId    String   @map("trip_id") @db.Uuid
+  raterId   String   @map("rater_id") @db.Uuid
+  rateeId   String   @map("ratee_id") @db.Uuid
+  score     Int
+  tags      String[] @default([])
+  comment   String?
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  trip  Trip @relation(fields: [tripId], references: [id], onDelete: Cascade)
+  rater User @relation("RatingsGiven", fields: [raterId], references: [id], onDelete: Cascade)
+  ratee User @relation("RatingsReceived", fields: [rateeId], references: [id], onDelete: Cascade)
+
+  @@unique([tripId, raterId, rateeId])
+  @@map("ratings")
+}
+
+model Report {
+  id             String   @id @default(uuid()) @db.Uuid
+  reporterId     String   @map("reporter_id") @db.Uuid
+  reportedUserId String   @map("reported_user_id") @db.Uuid
+  tripId         String?  @map("trip_id") @db.Uuid
+  reason         String
+  details        String?
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt      DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  reporter     User  @relation("ReportsFiled", fields: [reporterId], references: [id], onDelete: Cascade)
+  reportedUser User  @relation("ReportsAgainst", fields: [reportedUserId], references: [id], onDelete: Cascade)
+  trip         Trip? @relation(fields: [tripId], references: [id], onDelete: SetNull)
+
+  @@map("reports")
+}
+
+model Block {
+  id        String   @id @default(uuid()) @db.Uuid
+  blockerId String   @map("blocker_id") @db.Uuid
+  blockedId String   @map("blocked_id") @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  blocker User @relation("BlocksInitiated", fields: [blockerId], references: [id], onDelete: Cascade)
+  blocked User @relation("BlocksReceived", fields: [blockedId], references: [id], onDelete: Cascade)
+
+  @@unique([blockerId, blockedId])
+  @@map("blocks")
+}
+
+model Notification {
+  id        String    @id @default(uuid()) @db.Uuid
+  userId    String    @map("user_id") @db.Uuid
+  type      String
+  payload   Json
+  readAt    DateTime? @map("read_at") @db.Timestamptz(6)
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+  @@map("notifications")
+}

@@ -1,0 +1,51 @@
+{
+  "expo": {
+    "name": "RideMate",
+    "slug": "ridemate",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "newArchEnabled": true,
+    "splash": {
+      "backgroundColor": "#0D6E52"
+    },
+    "android": {
+      "package": "com.ridemate.app",
+      "adaptiveIcon": {
+        "backgroundColor": "#0D6E52"
+      },
+      "permissions": [
+        "ACCESS_COARSE_LOCATION",
+        "ACCESS_FINE_LOCATION"
+      ]
+    },
+    "ios": {
+      "supportsTablet": false,
+      "bundleIdentifier": "com.ridemate.app",
+      "infoPlist": {
+        "NSLocationWhenInUseUsageDescription": "RideMate uses your location to match you with nearby ride-sharing trips."
+      }
+    },
+    "plugins": [
+      "expo-secure-store",
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Allow RideMate to access your location to find nearby trips and pick pickup points."
+        }
+      ],
+      [
+        "expo-notifications",
+        {
+          "color": "#0D6E52"
+        }
+      ],
+      "expo-asset"
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "00000000-0000-0000-0000-000000000000"
+      }
+    }
+  }
+}

@@ -1,0 +1,347 @@
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useAuthStore } from '../store/authStore';
+import {
+  AuthTokensResponse,
+  ChatMessage,
+  NotificationItem,
+  PublicProfile,
+  RequestsInbox,
+  SearchTripResult,
+  TripDetail,
+  UserSummary,
+} from '../types/api';
+import {
+  cacheMyTrips,
+  cacheNearbyTrips,
+  cacheSearchResults,
+  loadCachedMyTrips,
+  loadCachedNearbyTrips,
+  loadCachedSearchResults,
+} from '../utils/offlineCache';
+import { apiClient } from './client';
+
+export interface SearchTripsParams {
+  pickupLat: number;
+  pickupLng: number;
+  destLat: number;
+  destLng: number;
+  departAt?: string;
+  radius?: number;
+  timeWindowMinutes?: number;
+  womenOnly?: boolean;
+  seats?: number;
+}
+
+export function useMeQuery() {
+  const accessToken = useAuthStore((s) => s.accessToken);
+  return useQuery({
+    queryKey: ['me'],
+    enabled: Boolean(accessToken),
+    queryFn: async () => {
+      const { data } = await apiClient.get<UserSummary>('/users/me');
+      await useAuthStore.getState().setUser(data);
+      return data;
+    },
+  });
+}
+
+export function useNearbyTripsQuery(lat: number, lng: number, enabled = true) {
+  return useQuery({
+    queryKey: ['trips', 'nearby', lat.toFixed(3), lng.toFixed(3)],
+    enabled,
+    queryFn: async () => {
+      try {
+        const { data } = await apiClient.get<SearchTripResult[]>('/trips/nearby', {
+          params: { lat, lng, radius: 5000 },
+        });
+        await cacheNearbyTrips(data);
+        return data;
+      } catch (err) {
+        const cached = await loadCachedNearbyTrips();
+        if (cached.length > 0) {
+          return cached;
+        }
+        throw err;
+      }
+    },
+  });
+}
+
+export function useSearchTripsQuery(params: SearchTripsParams | null) {
+  return useQuery({
+    queryKey: ['trips', 'search', params],
+    enabled: Boolean(params),
+    queryFn: async () => {
+      try {
+        const { data } = await apiClient.get<SearchTripResult[]>('/trips/search', {
+          params,
+        });
+        await cacheSearchResults(data);
+        return data;
+      } catch (err) {
+        const cached = await loadCachedSearchResults();
+        if (cached.length > 0) {
+          return cached;
+        }
+        throw err;
+      }
+    },
+  });
+}
+
+export function useMyTripsQuery(status: 'upcoming' | 'past') {
+  return useQuery({
+    queryKey: ['trips', 'mine', status],
+    queryFn: async () => {
+      try {
+        const { data } = await apiClient.get<TripDetail[]>('/trips/mine', {
+          params: { status },
+        });
+        if (status === 'upcoming') {
+          await cacheMyTrips(data);
+        }
+        return data;
+      } catch (err) {
+        if (status === 'upcoming') {
+          const cached = await loadCachedMyTrips();
+          if (cached.length > 0) {
+            return cached;
+          }
+        }
+        throw err;
+      }
+    },
+  });
+}
+
+export function useRequestsInboxQuery() {
+  return useQuery({
+    queryKey: ['trips', 'requests', 'inbox'],
+    queryFn: async () => {
+      const { data } = await apiClient.get<RequestsInbox>('/trips/requests/inbox');
+      return data;
+    },
+  });
+}
+
+export function useTripDetailsQuery(tripId: string) {
+  return useQuery({
+    queryKey: ['trip', tripId],
+    enabled: Boolean(tripId),
+    queryFn: async () => {
+      const { data } = await apiClient.get<TripDetail>(`/trips/${tripId}`);
+      return data;
+    },
+  });
+}
+
+export function useTripMatchesQuery(tripId: string, enabled = true) {
+  return useQuery({
+    queryKey: ['trip', tripId, 'matches'],
+    enabled: Boolean(tripId) && enabled,
+    queryFn: async () => {
+      const { data } = await apiClient.get<SearchTripResult[]>(`/trips/${tripId}/matches`);
+      return data;
+    },
+  });
+}
+
+export function useTripMessagesQuery(tripId: string) {
+  return useQuery({
+    queryKey: ['trip', tripId, 'messages'],
+    enabled: Boolean(tripId),
+    queryFn: async () => {
+      const { data } = await apiClient.get<{ messages: ChatMessage[]; nextCursor: string | null }>(
+        `/trips/${tripId}/messages`,
+      );
+      return data;
+    },
+  });
+}
+
+export function usePublicProfileQuery(userId: string) {
+  return useQuery({
+    queryKey: ['user', userId],
+    enabled: Boolean(userId),
+    queryFn: async () => {
+      const { data } = await apiClient.get<PublicProfile>(`/users/${userId}`);
+      return data;
+    },
+  });
+}
+
+export function useBlockedUsersQuery() {
+  return useQuery({
+    queryKey: ['users', 'blocks'],
+    queryFn: async () => {
+      const { data } = await apiClient.get<
+        Array<{
+          id: string;
+          fullName: string | null;
+          avatarUrl: string | null;
+          ratingAvg: number;
+          tripsCompleted: number;
+          blockedAt: string;
+        }>
+      >('/users/me/blocks');
+      return data;
+    },
+  });
+}
+
+export function useNotificationsQuery() {
+  return useQuery({
+    queryKey: ['notifications'],
+    queryFn: async () => {
+      const { data } = await apiClient.get<NotificationItem[]>('/notifications');
+      return data;
+    },
+  });
+}
+
+export function useRequestOtpMutation() {
+  return useMutation({
+    mutationFn: async (phone: string) => {
+      const { data } = await apiClient.post<{ message: string; expiresInSeconds: number }>(
+        '/auth/otp/request',
+        { phone },
+      );
+      return data;
+    },
+  });
+}
+
+export function usePhoneLoginMutation() {
+  return useMutation({
+    mutationFn: async (phone: string) => {
+      const { data } = await apiClient.post<AuthTokensResponse>('/auth/phone-login', { phone });
+      return data;
+    },
+  });
+}
+
+export function useVerifyOtpMutation() {
+  return useMutation({
+    mutationFn: async (payload: { phone: string; code: string }) => {
+      const { data } = await apiClient.post<AuthTokensResponse>('/auth/otp/verify', payload);
+      return data;
+    },
+  });
+}
+
+export function useUpdateProfileMutation() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (payload: {
+      fullName?: string;
+      gender?: 'male' | 'female' | 'other';
+      avatarUrl?: string;
+      language?: 'en' | 'am';
+    }) => {
+      const { data } = await apiClient.patch<UserSummary>('/users/me', payload);
+      await useAuthStore.getState().setUser(data);
+      return data;
+    },
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ['me'] });
+    },
+  });
+}
+
+export function useCreateTripMutation() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (payload: {
+      pickupLabel: string;
+      pickupLat: number;
+      pickupLng: number;
+      destLabel: string;
+      destLat: number;
+      destLng: number;
+      departAt: string;
+      seatsTotal: number;
+      estimatedFareEtb?: number;
+      notes?: string;
+      womenOnly?: boolean;
+      canBook?: boolean;
+    }) => {
+      const { data } = await apiClient.post<{
+        trip: TripDetail;
+        suggestedMatches: SearchTripResult[];
+      }>('/trips', payload);
+      return data;
+    },
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ['trips'] });
+    },
+  });
+}
+
+export function useTripActionMutation(tripId: string) {
+  const qc = useQueryClient();
+  const invalidate = () => {
+    void qc.invalidateQueries({ queryKey: ['trip', tripId] });
+    void qc.invalidateQueries({ queryKey: ['trips'] });
+  };
+
+  return {
+    requestJoin: useMutation({
+      mutationFn: async () => (await apiClient.post(`/trips/${tripId}/requests`)).data,
+      onSuccess: invalidate,
+    }),
+    acceptMember: useMutation({
+      mutationFn: async (userId: string) =>
+        (await apiClient.post(`/trips/${tripId}/members/${userId}/accept`)).data,
+      onSuccess: invalidate,
+    }),
+    rejectMember: useMutation({
+      mutationFn: async (userId: string) =>
+        (await apiClient.post(`/trips/${tripId}/members/${userId}/reject`)).data,
+      onSuccess: invalidate,
+    }),
+    removeMember: useMutation({
+      mutationFn: async (userId: string) =>
+        (await apiClient.delete(`/trips/${tripId}/members/${userId}`)).data,
+      onSuccess: invalidate,
+    }),
+    leaveTrip: useMutation({
+      mutationFn: async () => (await apiClient.post(`/trips/${tripId}/leave`)).data,
+      onSuccess: invalidate,
+    }),
+    cancelTrip: useMutation({
+      mutationFn: async () => (await apiClient.post(`/trips/${tripId}/cancel`)).data,
+      onSuccess: invalidate,
+    }),
+    claimBooker: useMutation({
+      mutationFn: async () => (await apiClient.post(`/trips/${tripId}/book-intent`)).data,
+      onSuccess: invalidate,
+    }),
+    setFare: useMutation({
+      mutationFn: async (finalFareEtb: number) =>
+        (await apiClient.put(`/trips/${tripId}/fare`, { finalFareEtb })).data,
+      onSuccess: invalidate,
+    }),
+    confirmShare: useMutation({
+      mutationFn: async () => (await apiClient.post(`/trips/${tripId}/confirm-share`)).data,
+      onSuccess: invalidate,
+    }),
+    markBooked: useMutation({
+      mutationFn: async () => (await apiClient.post(`/trips/${tripId}/mark-booked`)).data,
+      onSuccess: invalidate,
+    }),
+    markPaid: useMutation({
+      mutationFn: async (userId: string) =>
+        (await apiClient.post(`/trips/${tripId}/members/${userId}/paid`)).data,
+      onSuccess: invalidate,
+    }),
+    markNoShow: useMutation({
+      mutationFn: async (userId: string) =>
+        (await apiClient.post(`/trips/${tripId}/members/${userId}/no-show`)).data,
+      onSuccess: invalidate,
+    }),
+    completeTrip: useMutation({
+      mutationFn: async () => (await apiClient.post(`/trips/${tripId}/complete`)).data,
+      onSuccess: invalidate,
+    }),
+  };
+}
