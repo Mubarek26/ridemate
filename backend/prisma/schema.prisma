@@ -55,23 +55,23 @@ enum ReportStatus {
 }
 
 model User {
-  id             String   @id @default(uuid()) @db.Uuid
-  phone          String   @unique
-  fullName       String?  @map("full_name")
+  id             String    @id @default(uuid()) @db.Uuid
+  phone          String    @unique
+  fullName       String?   @map("full_name")
   gender         String?
-  avatarUrl      String?  @map("avatar_url")
-  ratingAvg      Decimal  @default(0) @map("rating_avg") @db.Decimal(3, 2)
-  ratingCount    Int      @default(0) @map("rating_count")
-  tripsCompleted Int      @default(0) @map("trips_completed")
-  noShowCount    Int      @default(0) @map("no_show_count")
-  pushToken      String?  @map("push_token")
-  language       String   @default("en")
+  avatarUrl      String?   @map("avatar_url")
+  ratingAvg      Decimal   @default(0) @map("rating_avg") @db.Decimal(3, 2)
+  ratingCount    Int       @default(0) @map("rating_count")
+  tripsCompleted Int       @default(0) @map("trips_completed")
+  noShowCount    Int       @default(0) @map("no_show_count")
+  pushToken      String?   @map("push_token")
+  language       String    @default("en")
   isBanned       Boolean   @default(false) @map("is_banned")
   banReason      String?   @map("ban_reason")
   bannedAt       DateTime? @map("banned_at") @db.Timestamptz(6)
   bannedBy       String?   @map("banned_by") @db.Uuid
   createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt      DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+  updatedAt      DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
 
   refreshTokens   RefreshToken[]
   createdTrips    Trip[]         @relation("TripCreator")
@@ -265,15 +265,15 @@ model Notification {
 }
 
 model AdminUser {
-  id          String    @id @default(uuid()) @db.Uuid
-  email       String    @unique
-  passwordHash String   @map("password_hash")
-  fullName    String    @map("full_name")
-  role        AdminRole @default(moderator)
-  isActive    Boolean   @default(true) @map("is_active")
-  lastLoginAt DateTime? @map("last_login_at") @db.Timestamptz(6)
-  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt   DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+  id           String    @id @default(uuid()) @db.Uuid
+  email        String    @unique
+  passwordHash String    @map("password_hash")
+  fullName     String    @map("full_name")
+  role         AdminRole @default(moderator)
+  isActive     Boolean   @default(true) @map("is_active")
+  lastLoginAt  DateTime? @map("last_login_at") @db.Timestamptz(6)
+  createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt    DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
 
   auditLogs       AdminAuditLog[]
   updatedSettings SystemSetting[]
