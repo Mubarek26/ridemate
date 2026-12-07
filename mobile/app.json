@@ -54,7 +54,8 @@
           "android": {
             "enableProguardInReleaseBuilds": true,
             "enableShrinkResourcesInReleaseBuilds": true,
-            "useLegacyPackaging": true
+            "useLegacyPackaging": true,
+            "extraProguardRules": "-keep,includedescriptorclasses class com.facebook.react.fabric.** { *; }\n-keep,includedescriptorclasses class com.facebook.react.uimanager.** { *; }\n-keep,includedescriptorclasses class com.facebook.react.views.** { *; }\n-keep class expo.modules.** { *; }\n-keep class com.swmansion.** { *; }"
           }
         }
       ],

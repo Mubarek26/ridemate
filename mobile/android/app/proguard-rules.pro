@@ -12,3 +12,11 @@
 -keep class com.facebook.react.turbomodule.** { *; }
 
 # Add any project specific keep options here:
+
+# @generated begin expo-build-properties - expo prebuild (DO NOT MODIFY)
+-keep,includedescriptorclasses class com.facebook.react.fabric.** { *; }
+-keep,includedescriptorclasses class com.facebook.react.uimanager.** { *; }
+-keep,includedescriptorclasses class com.facebook.react.views.** { *; }
+-keep class expo.modules.** { *; }
+-keep class com.swmansion.** { *; }
+# @generated end expo-build-properties
