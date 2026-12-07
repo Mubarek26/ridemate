@@ -188,6 +188,11 @@
     "notConfirmed": "ማረጋገጫ ይጠብቃል",
     "paid": "ተከፍሏል",
     "unpaid": "አልተከፈለም",
+    "editTrip": "ጉዞውን አስተካክል",
+    "saveChanges": "ለውጦችን አስቀምጥ",
+    "shareTrip": "የጉዞ ዝርዝር አጋራ",
+    "shareSummary": "የRideMate የጋራ ጉዞ፡ {{pickup}} → {{dest}} በ{{depart}}።{{carInfo}}",
+    "vehicleInfoTitle": "የተያዘው መኪና",
     "suggestedMatches": "ተመሳሳይ ክፍት ጉዞዎች"
   },
   "chat": {
@@ -204,7 +209,11 @@
     "statusLive": "ቀጥታ",
     "statusConnecting": "በመገናኘት ላይ...",
     "statusOffline": "ኢንተርኔት የለም",
-    "emptyMessages": "እስካሁን ምንም መልእክት የለም። መነሻውን ለማስተካከል ሰላምታ ይጻፉ!"
+    "emptyMessages": "እስካሁን ምንም መልእክት የለም። መነሻውን ለማስተካከል ሰላምታ ይጻፉ!",
+    "quickOnMyWay": "በመንገድ ላይ ነኝ",
+    "quickAtPickup": "መነሻ ቦታ ደርሻለሁ",
+    "quickFiveMins": "5 ደቂቃ ቀርቶኛል",
+    "quickMainGate": "ዋናው በር ላይ እየጠበቅኩ ነው"
   },
   "fare": {
     "title": "የሂሳብ ክፍፍል",
@@ -229,8 +238,17 @@
     "shareConfirmedBadge": "ድርሻዎን አረጋግጠዋል",
     "markBooked": "መኪና ተይዟል ብለህ ምልክት አድርግ",
     "markBookedHint": "በመጀመሪያ ሁሉም ተጓዦች ድርሻቸውን ማረጋገጥ አለባቸው።",
+    "vehicleDetailsTitle": "የተያዘው መኪና ዝርዝር (አማራጭ)",
+    "rideAppLabel": "የራይድ መተግበሪያ",
+    "carModelLabel": "መኪና እና ቀለም (ለምሳሌ Toyota Vitz, Silver)",
+    "plateNumberLabel": "ታርጋ ቁጥር (ለምሳሌ AA-2-B1234)",
+    "saveVehicleDetails": "የመኪና ዝርዝር አስቀምጥ",
     "paymentChecklist": "የክፍያ ዝርዝር (ከመተግበሪያ ውጭ በጥሬ ወይም በሞባይል ገንዘብ)",
     "markPaid": "ከፍሏል በል",
+    "markPaidCash": "ከፍሏል · ጥሬ ገንዘብ",
+    "markPaidMobile": "ከፍሏል · ሞባይል ገንዘብ",
+    "methodCash": "ጥሬ ገንዘብ",
+    "methodMobile": "ሞባይል ገንዘብ",
     "markNoShow": "አልተገኘም",
     "markCompleted": "ጉዞውን አጠናቅቅ"
   },

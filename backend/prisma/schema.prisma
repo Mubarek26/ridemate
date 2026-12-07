@@ -39,6 +39,20 @@ enum MessageType {
   system
 }
 
+enum AdminRole {
+  super_admin
+  moderator
+  support
+  analyst
+}
+
+enum ReportStatus {
+  open
+  investigating
+  resolved
+  dismissed
+}
+
 model User {
   id             String   @id @default(uuid()) @db.Uuid
   phone          String   @unique
@@ -51,8 +65,11 @@ model User {
   noShowCount    Int      @default(0) @map("no_show_count")
   pushToken      String?  @map("push_token")
   language       String   @default("en")
-  isBanned       Boolean  @default(false) @map("is_banned")
-  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  isBanned       Boolean   @default(false) @map("is_banned")
+  banReason      String?   @map("ban_reason")
+  bannedAt       DateTime? @map("banned_at") @db.Timestamptz(6)
+  bannedBy       String?   @map("banned_by") @db.Uuid
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt      DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
 
   refreshTokens   RefreshToken[]
@@ -115,6 +132,10 @@ model Trip {
   estimatedFareEtb Int?       @map("estimated_fare_etb")
   finalFareEtb     Int?       @map("final_fare_etb")
   bookerId         String?    @map("booker_id") @db.Uuid
+  rideApp          String?    @map("ride_app")
+  carModel         String?    @map("car_model")
+  carColor         String?    @map("car_color")
+  plateNumber      String?    @map("plate_number")
   womenOnly        Boolean    @default(false) @map("women_only")
   notes            String?
   status           TripStatus @default(open)
@@ -143,6 +164,7 @@ model TripMember {
   shareEtb       Int?             @map("share_etb")
   shareConfirmed Boolean          @default(false) @map("share_confirmed")
   paymentStatus  PaymentStatus    @default(pending) @map("payment_status")
+  paymentMethod  String?          @map("payment_method")
   createdAt      DateTime         @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt      DateTime         @updatedAt @map("updated_at") @db.Timestamptz(6)
 
@@ -190,19 +212,25 @@ model Rating {
 }
 
 model Report {
-  id             String   @id @default(uuid()) @db.Uuid
-  reporterId     String   @map("reporter_id") @db.Uuid
-  reportedUserId String   @map("reported_user_id") @db.Uuid
-  tripId         String?  @map("trip_id") @db.Uuid
+  id             String       @id @default(uuid()) @db.Uuid
+  reporterId     String       @map("reporter_id") @db.Uuid
+  reportedUserId String       @map("reported_user_id") @db.Uuid
+  tripId         String?      @map("trip_id") @db.Uuid
   reason         String
   details        String?
-  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt      DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+  status         ReportStatus @default(open)
+  assignedToId   String?      @map("assigned_to_id") @db.Uuid
+  resolutionNote String?      @map("resolution_note")
+  resolvedAt     DateTime?    @map("resolved_at") @db.Timestamptz(6)
+  createdAt      DateTime     @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt      DateTime     @updatedAt @map("updated_at") @db.Timestamptz(6)
 
-  reporter     User  @relation("ReportsFiled", fields: [reporterId], references: [id], onDelete: Cascade)
-  reportedUser User  @relation("ReportsAgainst", fields: [reportedUserId], references: [id], onDelete: Cascade)
-  trip         Trip? @relation(fields: [tripId], references: [id], onDelete: SetNull)
+  reporter     User       @relation("ReportsFiled", fields: [reporterId], references: [id], onDelete: Cascade)
+  reportedUser User       @relation("ReportsAgainst", fields: [reportedUserId], references: [id], onDelete: Cascade)
+  trip         Trip?      @relation(fields: [tripId], references: [id], onDelete: SetNull)
+  assignedTo   AdminUser? @relation("AssignedReports", fields: [assignedToId], references: [id], onDelete: SetNull)
 
+  @@index([status, createdAt])
   @@map("reports")
 }
 
@@ -233,4 +261,53 @@ model Notification {
 
   @@index([userId, createdAt])
   @@map("notifications")
+}
+
+model AdminUser {
+  id          String    @id @default(uuid()) @db.Uuid
+  email       String    @unique
+  passwordHash String   @map("password_hash")
+  fullName    String    @map("full_name")
+  role        AdminRole @default(moderator)
+  isActive    Boolean   @default(true) @map("is_active")
+  lastLoginAt DateTime? @map("last_login_at") @db.Timestamptz(6)
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt   DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  auditLogs       AdminAuditLog[]
+  updatedSettings SystemSetting[]
+  assignedReports Report[]        @relation("AssignedReports")
+
+  @@map("admin_users")
+}
+
+model AdminAuditLog {
+  id         String   @id @default(uuid()) @db.Uuid
+  adminId    String?  @map("admin_id") @db.Uuid
+  action     String
+  targetType String   @map("target_type")
+  targetId   String?  @map("target_id")
+  reason     String?
+  metadata   Json     @default("{}")
+  ipAddress  String?  @map("ip_address")
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt  DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  admin AdminUser? @relation(fields: [adminId], references: [id], onDelete: SetNull)
+
+  @@index([createdAt])
+  @@index([action])
+  @@map("admin_audit_logs")
+}
+
+model SystemSetting {
+  key         String   @id
+  value       Json
+  updatedById String?  @map("updated_by_id") @db.Uuid
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  updatedBy AdminUser? @relation(fields: [updatedById], references: [id], onDelete: SetNull)
+
+  @@map("system_settings")
 }

@@ -14,7 +14,7 @@ import { NotificationsService } from '../notifications/notifications.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { isUserFlagged } from '../users/user-presenter';
 import { CreateTripDto, SearchTripsQueryDto, UpdateTripDto } from './dto/trips.dto';
-import { computeMatchScore, doDepartureTimesOverlap } from './matching.util';
+import { computeMatchScore } from './matching.util';
 import { assertValidTripTransition, nextStatusAfterSeatChange } from './trip-state-machine';
 
 interface RawSearchTripRow {
@@ -147,8 +147,6 @@ export class TripsService {
         HttpStatus.TOO_MANY_REQUESTS,
       );
     }
-
-    await this.assertNoOverlappingActiveTrip(userId, departAt);
 
     const tripId = randomUUID();
     const bookerId = dto.canBook ? userId : null;
@@ -714,35 +712,6 @@ export class TripsService {
     return this.getTripById(userId, tripId);
   }
 
-  async assertNoOverlappingActiveTrip(
-    userId: string,
-    departAt: Date,
-    excludeTripId?: string,
-  ): Promise<void> {
-    const existing = await this.prisma.tripMember.findMany({
-      where: {
-        userId,
-        status: 'joined',
-        trip: {
-          status: { in: ['open', 'full', 'booked'] },
-          ...(excludeTripId ? { id: { not: excludeTripId } } : {}),
-        },
-      },
-      include: {
-        trip: { select: { id: true, departAt: true, pickupLabel: true, destLabel: true } },
-      },
-    });
-
-    const overlap = existing.find((m) => doDepartureTimesOverlap(m.trip.departAt, departAt, 2));
-    if (overlap) {
-      throw new BadRequestException({
-        statusCode: 400,
-        code: 'OVERLAPPING_TRIP',
-        message: 'You already have an active trip departing within 2 hours of this time',
-      });
-    }
-  }
-
   formatTripDetail(
     trip: Prisma.TripGetPayload<{
       include: { creator: true; members: { include: { user: true } } };
@@ -769,6 +738,10 @@ export class TripsService {
       estimatedFareEtb: trip.estimatedFareEtb,
       finalFareEtb: trip.finalFareEtb,
       bookerId: trip.bookerId,
+      rideApp: viewerIsAcceptedMember ? trip.rideApp : null,
+      carModel: viewerIsAcceptedMember ? trip.carModel : null,
+      carColor: viewerIsAcceptedMember ? trip.carColor : null,
+      plateNumber: viewerIsAcceptedMember ? trip.plateNumber : null,
       womenOnly: trip.womenOnly,
       notes: trip.notes,
       status: trip.status,
@@ -796,6 +769,7 @@ export class TripsService {
         shareEtb: m.shareEtb,
         shareConfirmed: m.shareConfirmed,
         paymentStatus: m.paymentStatus,
+        paymentMethod: m.paymentMethod,
         user: {
           id: m.user.id,
           fullName: m.user.fullName,

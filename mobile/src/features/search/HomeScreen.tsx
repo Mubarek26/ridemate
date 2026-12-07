@@ -94,12 +94,22 @@ export function HomeScreen({ navigation }: Props) {
 
   useEffect(() => {
     void (async () => {
-      const { status } = await Location.requestForegroundPermissionsAsync();
-      if (status === 'granted') {
-        const pos = await Location.getCurrentPositionAsync({
-          accuracy: Location.Accuracy.Balanced,
-        });
-        setCoords({ lat: pos.coords.latitude, lng: pos.coords.longitude });
+      try {
+        const { status } = await Location.requestForegroundPermissionsAsync();
+        if (status === 'granted') {
+          const pos = await Location.getCurrentPositionAsync({
+            accuracy: Location.Accuracy.Balanced,
+          });
+          const { latitude, longitude } = pos.coords;
+          // Ignore out-of-region emulator default GPS (e.g. Mountain View, CA) so Ethiopian rides stay visible
+          const inEthiopia =
+            latitude >= 3.2 && latitude <= 15.0 && longitude >= 32.8 && longitude <= 48.2;
+          if (inEthiopia) {
+            setCoords({ lat: latitude, lng: longitude });
+          }
+        }
+      } catch {
+        // Keep default Addis Ababa coordinates if location service is unavailable
       }
     })();
   }, []);
@@ -402,7 +412,19 @@ export function HomeScreen({ navigation }: Props) {
           </View>
         )}
         ListEmptyComponent={
-          !nearbyQuery.isLoading ? (
+          nearbyQuery.isError ? (
+            <View style={styles.cardWrapper}>
+              <View style={styles.emptyBox}>
+                <Text style={styles.emptyText}>{t('common.errorGeneric')}</Text>
+                <Button
+                  title={t('common.retry')}
+                  variant="outline"
+                  onPress={() => void nearbyQuery.refetch()}
+                  style={styles.emptyBtn}
+                />
+              </View>
+            </View>
+          ) : !nearbyQuery.isLoading ? (
             <View style={styles.cardWrapper}>
               <View style={styles.emptyBox}>
                 <View style={styles.emptyIconCircle}>

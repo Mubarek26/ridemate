@@ -7,6 +7,7 @@ import {
   ScrollView,
   StyleSheet,
   Text,
+  TouchableOpacity,
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -30,13 +31,23 @@ export function FareSplitScreen({ route, navigation }: Props) {
 
   const trip = tripQuery.data;
   const [fareInput, setFareInput] = useState('');
+  const [rideApp, setRideApp] = useState('Feres');
+  const [carModel, setCarModel] = useState('');
+  const [plateNumber, setPlateNumber] = useState('');
+  const [vehicleHydrated, setVehicleHydrated] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     if (trip?.finalFareEtb && !fareInput) {
       setFareInput(String(trip.finalFareEtb));
     }
-  }, [trip?.finalFareEtb, fareInput]);
+    if (trip && !vehicleHydrated) {
+      if (trip.rideApp) setRideApp(trip.rideApp);
+      if (trip.carModel) setCarModel(trip.carModel);
+      if (trip.plateNumber) setPlateNumber(trip.plateNumber);
+      setVehicleHydrated(true);
+    }
+  }, [trip, fareInput, vehicleHydrated]);
 
   if (!trip) {
     return (
@@ -221,12 +232,94 @@ export function FareSplitScreen({ route, navigation }: Props) {
 
         {isBooker && (trip.status === 'open' || trip.status === 'full') && trip.finalFareEtb ? (
           <View style={styles.card}>
+            <Text style={styles.sectionTitle}>{t('fare.vehicleDetailsTitle')}</Text>
+            <Text style={styles.fieldLabel}>{t('fare.rideAppLabel')}</Text>
+            <View style={styles.appChipsRow}>
+              {['Ride', 'Feres', 'ZayRide', 'Other'].map((appName) => {
+                const active = rideApp === appName;
+                return (
+                  <TouchableOpacity
+                    key={appName}
+                    onPress={() => setRideApp(appName)}
+                    style={[styles.appChip, active && styles.appChipActive]}
+                  >
+                    <Text style={[styles.appChipText, active && styles.appChipTextActive]}>
+                      {appName}
+                    </Text>
+                  </TouchableOpacity>
+                );
+              })}
+            </View>
+            <Input
+              label={t('fare.carModelLabel')}
+              value={carModel}
+              onChangeText={setCarModel}
+            />
+            <Input
+              label={t('fare.plateNumberLabel')}
+              value={plateNumber}
+              onChangeText={setPlateNumber}
+            />
             <Text style={styles.ruleHint}>{t('fare.markBookedHint')}</Text>
             <Button
               title={t('fare.markBooked')}
               disabled={!allConfirmed}
               loading={actions.markBooked.isPending}
-              onPress={() => void runAction(() => actions.markBooked.mutateAsync())}
+              onPress={() =>
+                void runAction(() =>
+                  actions.markBooked.mutateAsync({
+                    rideApp,
+                    ...(carModel.trim() ? { carModel: carModel.trim() } : {}),
+                    ...(plateNumber.trim() ? { plateNumber: plateNumber.trim() } : {}),
+                  }),
+                )
+              }
+            />
+          </View>
+        ) : null}
+
+        {(isBooker || isCreator) && trip.status === 'booked' ? (
+          <View style={styles.card}>
+            <Text style={styles.sectionTitle}>{t('fare.vehicleDetailsTitle')}</Text>
+            <View style={styles.appChipsRow}>
+              {['Ride', 'Feres', 'ZayRide', 'Other'].map((appName) => {
+                const active = rideApp === appName;
+                return (
+                  <TouchableOpacity
+                    key={appName}
+                    onPress={() => setRideApp(appName)}
+                    style={[styles.appChip, active && styles.appChipActive]}
+                  >
+                    <Text style={[styles.appChipText, active && styles.appChipTextActive]}>
+                      {appName}
+                    </Text>
+                  </TouchableOpacity>
+                );
+              })}
+            </View>
+            <Input
+              label={t('fare.carModelLabel')}
+              value={carModel}
+              onChangeText={setCarModel}
+            />
+            <Input
+              label={t('fare.plateNumberLabel')}
+              value={plateNumber}
+              onChangeText={setPlateNumber}
+            />
+            <Button
+              title={t('fare.saveVehicleDetails')}
+              variant="outline"
+              loading={actions.updateRideDetails.isPending}
+              onPress={() =>
+                void runAction(() =>
+                  actions.updateRideDetails.mutateAsync({
+                    rideApp,
+                    carModel: carModel.trim(),
+                    plateNumber: plateNumber.trim(),
+                  }),
+                )
+              }
             />
           </View>
         ) : null}
@@ -234,41 +327,67 @@ export function FareSplitScreen({ route, navigation }: Props) {
         {(trip.status === 'booked' || trip.status === 'completed') && trip.finalFareEtb ? (
           <View style={styles.card}>
             <Text style={styles.sectionTitle}>{t('fare.paymentChecklist')}</Text>
-            {joinedMembers.map((member) => (
-              <View key={member.id} style={styles.payRow}>
-                <View style={styles.shareLeft}>
-                  <Text style={styles.memberName}>{member.user.fullName ?? 'Rider'}</Text>
-                  <Text style={styles.confirmMeta}>
-                    {formatEtb(member.shareEtb ?? 0)} ·{' '}
-                    {member.paymentStatus === 'paid'
-                      ? `✓ ${t('tripDetails.paid')}`
-                      : t('tripDetails.unpaid')}
-                  </Text>
-                </View>
-
-                {isBooker &&
-                member.userId !== me?.id &&
-                member.paymentStatus !== 'paid' ? (
-                  <View style={styles.payActions}>
-                    <Button
-                      title={t('fare.markPaid')}
-                      onPress={() =>
-                        void runAction(() => actions.markPaid.mutateAsync(member.userId))
-                      }
-                      style={styles.smallBtn}
-                    />
-                    <Button
-                      title={t('fare.markNoShow')}
-                      variant="outline"
-                      onPress={() =>
-                        void runAction(() => actions.markNoShow.mutateAsync(member.userId))
-                      }
-                      style={styles.smallBtn}
-                    />
+            {joinedMembers.map((member) => {
+              const methodLabel =
+                member.paymentMethod === 'mobile_money'
+                  ? ` (${t('fare.methodMobile')})`
+                  : member.paymentMethod === 'cash'
+                    ? ` (${t('fare.methodCash')})`
+                    : '';
+              return (
+                <View key={member.id} style={styles.payRow}>
+                  <View style={styles.shareLeft}>
+                    <Text style={styles.memberName}>{member.user.fullName ?? 'Rider'}</Text>
+                    <Text style={styles.confirmMeta}>
+                      {formatEtb(member.shareEtb ?? 0)} ·{' '}
+                      {member.paymentStatus === 'paid'
+                        ? `✓ ${t('tripDetails.paid')}${methodLabel}`
+                        : t('tripDetails.unpaid')}
+                    </Text>
                   </View>
-                ) : null}
-              </View>
-            ))}
+
+                  {isBooker &&
+                  member.userId !== me?.id &&
+                  member.paymentStatus !== 'paid' ? (
+                    <View style={styles.payActions}>
+                      <Button
+                        title={t('fare.markPaidCash')}
+                        onPress={() =>
+                          void runAction(() =>
+                            actions.markPaid.mutateAsync({
+                              userId: member.userId,
+                              paymentMethod: 'cash',
+                            }),
+                          )
+                        }
+                        style={styles.smallBtn}
+                      />
+                      <Button
+                        title={t('fare.markPaidMobile')}
+                        variant="secondary"
+                        onPress={() =>
+                          void runAction(() =>
+                            actions.markPaid.mutateAsync({
+                              userId: member.userId,
+                              paymentMethod: 'mobile_money',
+                            }),
+                          )
+                        }
+                        style={styles.smallBtn}
+                      />
+                      <Button
+                        title={t('fare.markNoShow')}
+                        variant="outline"
+                        onPress={() =>
+                          void runAction(() => actions.markNoShow.mutateAsync(member.userId))
+                        }
+                        style={styles.smallBtn}
+                      />
+                    </View>
+                  ) : null}
+                </View>
+              );
+            })}
 
             {(isBooker || isCreator) && trip.status === 'booked' ? (
               <Button
@@ -465,10 +584,45 @@ const styles = StyleSheet.create({
   },
   payActions: {
     flexDirection: 'row',
-    gap: spacing.sm,
+    flexWrap: 'wrap',
+    gap: spacing.xs,
   },
   smallBtn: {
-    flex: 1,
+    flexGrow: 1,
+  },
+  fieldLabel: {
+    fontSize: 13,
+    fontWeight: '700',
+    color: colors.textSecondary,
+    marginBottom: spacing.xs,
+  },
+  appChipsRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: spacing.xs,
+    marginBottom: spacing.md,
+  },
+  appChip: {
+    minHeight: 38,
+    paddingHorizontal: spacing.md,
+    borderRadius: radius.full,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.background,
+    justifyContent: 'center',
+  },
+  appChipActive: {
+    backgroundColor: colors.primaryLight,
+    borderColor: colors.primary,
+  },
+  appChipText: {
+    fontSize: 13,
+    fontWeight: '600',
+    color: colors.text,
+  },
+  appChipTextActive: {
+    color: colors.primaryDark,
+    fontWeight: '700',
   },
   errorText: {
     color: colors.danger,

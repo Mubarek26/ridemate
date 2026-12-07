@@ -30,7 +30,7 @@ export class ChatController {
   constructor(
     private readonly chatService: ChatService,
     private readonly chatGateway: ChatGateway,
-  ) { }
+  ) {}
 
   @Get()
   getMessages(

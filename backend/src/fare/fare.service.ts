@@ -10,6 +10,7 @@ import { NotificationsService } from '../notifications/notifications.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { assertValidTripTransition, canBookTrip } from '../trips/trip-state-machine';
 import { TripsService } from '../trips/trips.service';
+import { BookRideDetailsDto } from './dto/fare.dto';
 import { calculateFareSplit } from './fare-split.util';
 
 @Injectable()
@@ -202,7 +203,7 @@ export class FareService {
     return this.tripsService.getTripById(userId, tripId);
   }
 
-  async markBooked(userId: string, tripId: string) {
+  async markBooked(userId: string, tripId: string, details?: BookRideDetailsDto) {
     const trip = await this.prisma.trip.findUnique({
       where: { id: tripId },
       include: { members: { where: { status: 'joined' } } },
@@ -241,10 +242,21 @@ export class FareService {
 
     assertValidTripTransition(trip.status, 'booked');
 
+    const rideApp = details?.rideApp?.trim() || null;
+    const carModel = details?.carModel?.trim() || null;
+    const carColor = details?.carColor?.trim() || null;
+    const plateNumber = details?.plateNumber?.trim() || null;
+
     await this.prisma.$transaction(async (tx) => {
       await tx.trip.update({
         where: { id: tripId },
-        data: { status: 'booked' },
+        data: {
+          status: 'booked',
+          ...(rideApp ? { rideApp } : {}),
+          ...(carModel ? { carModel } : {}),
+          ...(carColor ? { carColor } : {}),
+          ...(plateNumber ? { plateNumber } : {}),
+        },
       });
 
       await tx.tripMember.update({
@@ -253,9 +265,17 @@ export class FareService {
       });
     });
 
+    const summaryParts = [
+      rideApp,
+      [carColor, carModel].filter(Boolean).join(' ') || null,
+      plateNumber ? `Plate ${plateNumber}` : null,
+    ].filter(Boolean);
+
     const sysMsg = await this.chatService.createSystemMessage(
       tripId,
-      'Ride is marked Booked! Meet at the pickup point on time.',
+      summaryParts.length > 0
+        ? `Ride is marked Booked (${summaryParts.join(' · ')})! Meet at the pickup point on time.`
+        : 'Ride is marked Booked! Meet at the pickup point on time.',
     );
     this.chatGateway.emitNewMessage(tripId, sysMsg);
     this.chatGateway.emitTripUpdated(tripId, 'trip_booked');
@@ -265,7 +285,10 @@ export class FareService {
       await this.notifications.notifyUsers(otherMemberIds, 'trip_booked', {
         tripId,
         title: 'Ride booked!',
-        body: `Your shared ride (${trip.pickupLabel} → ${trip.destLabel}) has been booked.`,
+        body:
+          summaryParts.length > 0
+            ? `${summaryParts.join(' · ')} — ${trip.pickupLabel} → ${trip.destLabel}`
+            : `Your shared ride (${trip.pickupLabel} → ${trip.destLabel}) has been booked.`,
         actorId: userId,
       });
     }
@@ -273,7 +296,67 @@ export class FareService {
     return this.tripsService.getTripById(userId, tripId);
   }
 
-  async markMemberPaid(bookerUserId: string, tripId: string, targetUserId: string) {
+  async updateRideDetails(userId: string, tripId: string, details: BookRideDetailsDto) {
+    const trip = await this.prisma.trip.findUnique({ where: { id: tripId } });
+    if (!trip) {
+      throw new NotFoundException({
+        statusCode: 404,
+        code: 'TRIP_NOT_FOUND',
+        message: 'Trip not found',
+      });
+    }
+    if (trip.bookerId !== userId && trip.creatorId !== userId) {
+      throw new ForbiddenException({
+        statusCode: 403,
+        code: 'CREATOR_OR_BOOKER_ONLY',
+        message: 'Only the booker or creator can update ride details',
+      });
+    }
+    if (trip.status !== 'booked') {
+      throw new BadRequestException({
+        statusCode: 400,
+        code: 'TRIP_NOT_BOOKED',
+        message: 'Ride details can only be updated while the trip is booked',
+      });
+    }
+
+    const rideApp = details.rideApp !== undefined ? details.rideApp.trim() || null : trip.rideApp;
+    const carModel =
+      details.carModel !== undefined ? details.carModel.trim() || null : trip.carModel;
+    const carColor =
+      details.carColor !== undefined ? details.carColor.trim() || null : trip.carColor;
+    const plateNumber =
+      details.plateNumber !== undefined ? details.plateNumber.trim() || null : trip.plateNumber;
+
+    await this.prisma.trip.update({
+      where: { id: tripId },
+      data: { rideApp, carModel, carColor, plateNumber },
+    });
+
+    const summaryParts = [
+      rideApp,
+      [carColor, carModel].filter(Boolean).join(' ') || null,
+      plateNumber ? `Plate ${plateNumber}` : null,
+    ].filter(Boolean);
+
+    if (summaryParts.length > 0) {
+      const sysMsg = await this.chatService.createSystemMessage(
+        tripId,
+        `Vehicle details updated: ${summaryParts.join(' · ')}`,
+      );
+      this.chatGateway.emitNewMessage(tripId, sysMsg);
+    }
+    this.chatGateway.emitTripUpdated(tripId, 'ride_details_updated');
+
+    return this.tripsService.getTripById(userId, tripId);
+  }
+
+  async markMemberPaid(
+    bookerUserId: string,
+    tripId: string,
+    targetUserId: string,
+    paymentMethod?: 'cash' | 'mobile_money',
+  ) {
     const trip = await this.prisma.trip.findUnique({
       where: { id: tripId },
       include: { members: { include: { user: true } } },
@@ -311,12 +394,21 @@ export class FareService {
 
     await this.prisma.tripMember.update({
       where: { id: target.id },
-      data: { paymentStatus: 'paid' },
+      data: {
+        paymentStatus: 'paid',
+        ...(paymentMethod ? { paymentMethod } : {}),
+      },
     });
 
+    const methodText =
+      paymentMethod === 'mobile_money'
+        ? ' (Mobile money)'
+        : paymentMethod === 'cash'
+          ? ' (Cash)'
+          : '';
     const sysMsg = await this.chatService.createSystemMessage(
       tripId,
-      `${target.user.fullName ?? 'Member'} was marked as Paid.`,
+      `${target.user.fullName ?? 'Member'} was marked as Paid${methodText}.`,
     );
     this.chatGateway.emitNewMessage(tripId, sysMsg);
     this.chatGateway.emitTripUpdated(tripId, 'member_paid');

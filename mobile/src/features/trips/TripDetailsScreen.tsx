@@ -3,9 +3,9 @@ import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   ActivityIndicator,
-  Alert,
   RefreshControl,
   ScrollView,
+  Share,
   StyleSheet,
   Text,
   TouchableOpacity,
@@ -24,6 +24,7 @@ import { TripCard } from '../../components/TripCard';
 import { RootStackParamList } from '../../navigation/types';
 import { useAuthStore } from '../../store/authStore';
 import { colors, radius, spacing, touchTarget } from '../../theme';
+import { confirmAction } from '../../utils/dialog';
 import { formatDateTime, formatEtb } from '../../utils/format';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'TripDetails'>;
@@ -65,6 +66,23 @@ export function TripDetailsScreen({ route, navigation }: Props) {
   const joinedMembers = trip.members.filter((m) => m.status === 'joined');
   const pendingMembers = trip.members.filter((m) => m.status === 'requested');
   const myMember = joinedMembers.find((m) => m.userId === me?.id);
+  const vehicleParts = [trip.rideApp, trip.carModel, trip.plateNumber].filter(Boolean);
+
+  const handleShareTrip = async () => {
+    const carInfo =
+      vehicleParts.length > 0 ? ` (${vehicleParts.join(' · ')})` : '';
+    const message = t('tripDetails.shareSummary', {
+      pickup: trip.pickupLabel,
+      dest: trip.destLabel,
+      depart: formatDateTime(trip.departAt, i18n.language),
+      carInfo,
+    });
+    try {
+      await Share.share({ message });
+    } catch {
+      // Ignore user cancel
+    }
+  };
 
   return (
     <SafeAreaView style={styles.safe} edges={['bottom']}>
@@ -135,6 +153,13 @@ export function TripDetailsScreen({ route, navigation }: Props) {
           ) : null}
 
           {trip.notes ? <Text style={styles.notes}>{trip.notes}</Text> : null}
+
+          {vehicleParts.length > 0 ? (
+            <View style={styles.vehicleBox}>
+              <Text style={styles.vehicleTitle}>🚕 {t('tripDetails.vehicleInfoTitle')}</Text>
+              <Text style={styles.vehicleDetail}>{vehicleParts.join(' · ')}</Text>
+            </View>
+          ) : null}
         </View>
 
         <View style={styles.card}>
@@ -266,19 +291,34 @@ export function TripDetailsScreen({ route, navigation }: Props) {
           ) : null}
 
           {isJoined ? (
-            <View style={styles.primaryPair}>
+            <>
+              <View style={styles.primaryPair}>
+                <Button
+                  title={t('tripDetails.openChat')}
+                  onPress={() => navigation.navigate('TripChat', { tripId })}
+                  style={styles.decisionBtn}
+                />
+                <Button
+                  title={t('tripDetails.fareSplit')}
+                  variant="secondary"
+                  onPress={() => navigation.navigate('FareSplit', { tripId })}
+                  style={styles.decisionBtn}
+                />
+              </View>
               <Button
-                title={t('tripDetails.openChat')}
-                onPress={() => navigation.navigate('TripChat', { tripId })}
-                style={styles.decisionBtn}
+                title={`↗ ${t('tripDetails.shareTrip')}`}
+                variant="outline"
+                onPress={() => void handleShareTrip()}
               />
-              <Button
-                title={t('tripDetails.fareSplit')}
-                variant="secondary"
-                onPress={() => navigation.navigate('FareSplit', { tripId })}
-                style={styles.decisionBtn}
-              />
-            </View>
+            </>
+          ) : null}
+
+          {isCreator && (trip.status === 'open' || trip.status === 'full') ? (
+            <Button
+              title={t('tripDetails.editTrip')}
+              variant="outline"
+              onPress={() => navigation.navigate('EditTrip', { tripId })}
+            />
           ) : null}
 
           {isJoined && trip.status === 'completed' ? (
@@ -296,14 +336,14 @@ export function TripDetailsScreen({ route, navigation }: Props) {
               variant="danger"
               loading={actions.cancelTrip.isPending}
               onPress={() =>
-                Alert.alert(t('tripDetails.cancelTrip'), t('tripDetails.cancelConfirm'), [
-                  { text: t('common.cancel'), style: 'cancel' },
-                  {
-                    text: t('tripDetails.cancelTrip'),
-                    style: 'destructive',
-                    onPress: () => void runAction(() => actions.cancelTrip.mutateAsync()),
-                  },
-                ])
+                confirmAction({
+                  title: t('tripDetails.cancelTrip'),
+                  message: t('tripDetails.cancelConfirm'),
+                  confirmText: t('tripDetails.cancelTrip'),
+                  cancelText: t('common.cancel'),
+                  destructive: true,
+                  onConfirm: () => void runAction(() => actions.cancelTrip.mutateAsync()),
+                })
               }
             />
           ) : null}
@@ -317,14 +357,20 @@ export function TripDetailsScreen({ route, navigation }: Props) {
               variant="outline"
               loading={actions.leaveTrip.isPending}
               onPress={() =>
-                Alert.alert(t('tripDetails.leaveTrip'), t('tripDetails.leaveConfirm'), [
-                  { text: t('common.cancel'), style: 'cancel' },
-                  {
-                    text: t('tripDetails.leaveTrip'),
-                    style: 'destructive',
-                    onPress: () => void runAction(() => actions.leaveTrip.mutateAsync()),
-                  },
-                ])
+                confirmAction({
+                  title: t('tripDetails.leaveTrip'),
+                  message: t('tripDetails.leaveConfirm'),
+                  confirmText: t('tripDetails.leaveTrip'),
+                  cancelText: t('common.cancel'),
+                  destructive: true,
+                  onConfirm: () =>
+                    void runAction(async () => {
+                      await actions.leaveTrip.mutateAsync();
+                      if (navigation.canGoBack()) {
+                        navigation.goBack();
+                      }
+                    }),
+                })
               }
             />
           ) : null}
@@ -481,6 +527,23 @@ const styles = StyleSheet.create({
     backgroundColor: colors.background,
     padding: spacing.md,
     borderRadius: radius.md,
+  },
+  vehicleBox: {
+    marginTop: spacing.sm,
+    backgroundColor: colors.accentLight,
+    padding: spacing.md,
+    borderRadius: radius.md,
+  },
+  vehicleTitle: {
+    fontSize: 12,
+    fontWeight: '800',
+    color: colors.warning,
+    marginBottom: 2,
+  },
+  vehicleDetail: {
+    fontSize: 14,
+    fontWeight: '700',
+    color: colors.text,
   },
   sectionTitle: {
     fontSize: 16,

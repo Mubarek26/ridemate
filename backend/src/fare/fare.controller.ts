@@ -5,11 +5,12 @@ import {
   HttpStatus,
   Param,
   ParseUUIDPipe,
+  Patch,
   Post,
   Put,
 } from '@nestjs/common';
 import { AuthenticatedUser, CurrentUser } from '../common/decorators/current-user.decorator';
-import { SetFareDto } from './dto/fare.dto';
+import { BookRideDetailsDto, MarkPaidDto, SetFareDto } from './dto/fare.dto';
 import { FareService } from './fare.service';
 
 @Controller('trips/:id')
@@ -42,8 +43,21 @@ export class FareController {
 
   @Post('mark-booked')
   @HttpCode(HttpStatus.OK)
-  markBooked(@CurrentUser() user: AuthenticatedUser, @Param('id', ParseUUIDPipe) tripId: string) {
-    return this.fareService.markBooked(user.id, tripId);
+  markBooked(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('id', ParseUUIDPipe) tripId: string,
+    @Body() dto?: BookRideDetailsDto,
+  ) {
+    return this.fareService.markBooked(user.id, tripId, dto);
+  }
+
+  @Patch('ride-details')
+  updateRideDetails(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('id', ParseUUIDPipe) tripId: string,
+    @Body() dto: BookRideDetailsDto,
+  ) {
+    return this.fareService.updateRideDetails(user.id, tripId, dto);
   }
 
   @Post('members/:userId/paid')
@@ -52,8 +66,9 @@ export class FareController {
     @CurrentUser() user: AuthenticatedUser,
     @Param('id', ParseUUIDPipe) tripId: string,
     @Param('userId', ParseUUIDPipe) targetUserId: string,
+    @Body() dto?: MarkPaidDto,
   ) {
-    return this.fareService.markMemberPaid(user.id, tripId, targetUserId);
+    return this.fareService.markMemberPaid(user.id, tripId, targetUserId, dto?.paymentMethod);
   }
 
   @Post('members/:userId/no-show')

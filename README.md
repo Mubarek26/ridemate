@@ -16,7 +16,7 @@ e:\Guzo\
 │   │   ├── schema.prisma
 │   │   └── migrations/0001_init/migration.sql
 │   ├── src/
-│   │   ├── admin/                # Basic admin endpoints (X-Admin-Key protected)
+│   │   ├── admin/                # RBAC Admin JWT/API-key endpoints, analytics, audit logs
 │   │   ├── auth/                 # Phone OTP, JWT access (15m) & hashed refresh (30d)
 │   │   ├── chat/                 # Socket.IO /chat gateway + cursor-paginated history
 │   │   ├── common/               # Global exception filter, structured logger, utils
@@ -30,6 +30,7 @@ e:\Guzo\
 │   │   ├── trips/                # PostGIS search/ranking, state machine, cron reminders
 │   │   └── users/                # Profile, blocks, phone masking, auto-flagging
 │   └── test/                     # E2E API test suite
+├── backoffice/                   # Super Admin web portal (React + Vite + Tailwind + Leaflet)
 └── mobile/                       # Expo React Native (TypeScript strict)
     ├── app.json
     ├── eas.json
@@ -153,6 +154,9 @@ e:\Guzo\
 | `TRIP_DAILY_CREATE_LIMIT` | `10` | Max trips created per user per 24h |
 | `AUTO_COMPLETE_HOURS_AFTER_DEPART` | `6` | Hours after `depart_at` to auto-complete booked trips |
 | `ADMIN_API_KEY` | — | Shared key for `X-Admin-Key` header on `/api/v1/admin/*` |
+| `ADMIN_JWT_SECRET` | — | Secret signing Admin Backoffice JWT access tokens |
+| `ADMIN_SEED_EMAIL` | `admin@ridemate.et` | Seeded initial `super_admin` email created on startup |
+| `ADMIN_SEED_PASSWORD` | `ChangeMe123!` | Seeded initial `super_admin` password (change in production) |
 | `EXPO_ACCESS_TOKEN` | `""` | Optional Expo push access token |
 | `CORS_ORIGIN` | `*` | Allowed origins (comma-separated or `*`) |
 
@@ -175,4 +179,25 @@ e:\Guzo\
 4. **Booker departure / member change handling**: If the current booker leaves or is removed before completion, `booker_id` and `final_fare_etb` are cleared so another rider can volunteer. If a non-booker joins or leaves after a fare was set, shares are recalculated and all `share_confirmed` flags reset to `false`.
 5. **Fare rounding edge case**: Each non-booker's share is `ceil(final_fare_etb / joined_count)` rounded up to the next multiple of 5 ETB; the booker's share is `max(0, final_fare_etb - sum(other_shares))` so the collected total is never under the fare and never negative.
 6. **Phone masking & visibility**: Phone numbers are masked in all trip and profile endpoints unless the viewer is an accepted (`joined`) member on the same trip as the target user.
-7. **Admin endpoints**: Implemented minimal `GET /api/v1/admin/reports` and `PATCH /api/v1/admin/users/:id/ban` endpoints guarded by `X-Admin-Key` without building an admin web UI (out of scope for MVP).
+7. **Super Admin Backoffice (`backoffice/`)**: Standalone React + Vite + Tailwind web dashboard communicating with `/api/v1/admin/*`, secured by role-based Admin JWT (`super_admin`, `moderator`, `support`, `analyst`) plus optional `X-Admin-Key` machine fallback, with immutable `admin_audit_logs` and runtime `system_settings`.
+
+---
+
+## Super Admin Backoffice Setup & Run
+
+1. **Ensure backend migrations (`0003_admin_backoffice`) are applied and backend is running**:
+   On startup, `AdminService` seeds the initial `super_admin` account using `ADMIN_SEED_EMAIL` (default `admin@ridemate.et`) and `ADMIN_SEED_PASSWORD` (default `ChangeMe123!`) from `backend/.env`.
+
+2. **Configure environment variables & install**:
+   ```bash
+   cd backoffice
+   cp .env.example .env
+   npm install
+   ```
+   Edit `VITE_API_URL` in `backoffice/.env` to match your backend port (e.g., `http://localhost:8000/api/v1`).
+
+3. **Run the dashboard**:
+   ```bash
+   npm run dev
+   ```
+   Open `http://localhost:5173` and sign in with your seeded `super_admin` credentials.

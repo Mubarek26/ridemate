@@ -9,6 +9,7 @@ import {
   Linking,
   NativeSyntheticEvent,
   Platform,
+  ScrollView,
   StyleSheet,
   Text,
   TextInput,
@@ -202,7 +203,7 @@ export function TripChatScreen({ route, navigation }: Props) {
     if (otherCallableMembers.length === 0) {
       return;
     }
-    if (otherCallableMembers.length === 1) {
+    if (otherCallableMembers.length === 1 || Platform.OS === 'web') {
       void Linking.openURL(`tel:${otherCallableMembers[0].user.phone}`);
       return;
     }
@@ -238,12 +239,11 @@ export function TripChatScreen({ route, navigation }: Props) {
     setQueuedMessages(await getQueuedMessages(tripId));
   };
 
-  const handleSend = async () => {
-    const trimmed = text.trim();
+  const sendBody = async (rawBody: string) => {
+    const trimmed = rawBody.trim();
     if (!trimmed || isCancelled) {
       return;
     }
-    setText('');
     socketRef.current?.emit('typing', { tripId, isTyping: false });
 
     if (isOffline) {
@@ -295,6 +295,15 @@ export function TripChatScreen({ route, navigation }: Props) {
     if (!sent) {
       await queueLocally(trimmed);
     }
+  };
+
+  const handleSend = async () => {
+    const trimmed = text.trim();
+    if (!trimmed || isCancelled) {
+      return;
+    }
+    setText('');
+    await sendBody(trimmed);
   };
 
   const handleKeyPress = (e: NativeSyntheticEvent<TextInputKeyPressEventData>) => {
@@ -349,6 +358,11 @@ export function TripChatScreen({ route, navigation }: Props) {
                   })
                 : t('chat.fareNotSetPinned')}
             </Text>
+            {trip && (trip.rideApp || trip.carModel || trip.plateNumber) ? (
+              <Text style={styles.vehiclePinned} numberOfLines={1}>
+                🚕 {[trip.rideApp, trip.carModel, trip.plateNumber].filter(Boolean).join(' · ')}
+              </Text>
+            ) : null}
           </TouchableOpacity>
           {otherCallableMembers.length > 0 ? (
             <TouchableOpacity onPress={handleCallPress} style={styles.callBtn}>
@@ -404,20 +418,42 @@ export function TripChatScreen({ route, navigation }: Props) {
             <Text style={styles.readOnlyText}>{t('chat.readOnlyCancelled')}</Text>
           </View>
         ) : (
-          <View style={styles.inputBar}>
-            <TextInput
-              style={styles.input}
-              placeholder={t('chat.placeholder')}
-              placeholderTextColor={colors.textMuted}
-              value={text}
-              onChangeText={handleTextChange}
-              onKeyPress={handleKeyPress}
-              maxLength={1000}
-              multiline
-            />
-            <TouchableOpacity onPress={() => void handleSend()} style={styles.sendBtn}>
-              <Text style={styles.sendText}>{t('chat.send')}</Text>
-            </TouchableOpacity>
+          <View>
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={styles.quickStatusRow}
+            >
+              {[
+                t('chat.quickOnMyWay'),
+                t('chat.quickAtPickup'),
+                t('chat.quickFiveMins'),
+                t('chat.quickMainGate'),
+              ].map((phrase) => (
+                <TouchableOpacity
+                  key={phrase}
+                  style={styles.quickChip}
+                  onPress={() => void sendBody(phrase)}
+                >
+                  <Text style={styles.quickChipText}>{phrase}</Text>
+                </TouchableOpacity>
+              ))}
+            </ScrollView>
+            <View style={styles.inputBar}>
+              <TextInput
+                style={styles.input}
+                placeholder={t('chat.placeholder')}
+                placeholderTextColor={colors.textMuted}
+                value={text}
+                onChangeText={handleTextChange}
+                onKeyPress={handleKeyPress}
+                maxLength={1000}
+                multiline
+              />
+              <TouchableOpacity onPress={() => void handleSend()} style={styles.sendBtn}>
+                <Text style={styles.sendText}>{t('chat.send')}</Text>
+              </TouchableOpacity>
+            </View>
           </View>
         )}
       </KeyboardAvoidingView>
@@ -477,6 +513,12 @@ const styles = StyleSheet.create({
     fontSize: 13,
     fontWeight: '700',
     color: colors.primaryDark,
+  },
+  vehiclePinned: {
+    fontSize: 12,
+    fontWeight: '600',
+    color: colors.warning,
+    marginTop: 2,
   },
   callBtn: {
     minHeight: touchTarget.minHeight,
@@ -580,6 +622,26 @@ const styles = StyleSheet.create({
     color: colors.textSecondary,
     fontSize: 13,
     fontWeight: '600',
+  },
+  quickStatusRow: {
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.xs,
+    gap: spacing.xs,
+    backgroundColor: colors.surface,
+    borderTopWidth: 1,
+    borderTopColor: colors.surfaceMuted,
+  },
+  quickChip: {
+    minHeight: 34,
+    paddingHorizontal: spacing.md,
+    borderRadius: radius.full,
+    backgroundColor: colors.primaryLight,
+    justifyContent: 'center',
+  },
+  quickChipText: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: colors.primaryDark,
   },
   inputBar: {
     flexDirection: 'row',

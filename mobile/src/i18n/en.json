@@ -188,6 +188,11 @@
     "notConfirmed": "Pending confirm",
     "paid": "Paid",
     "unpaid": "Unpaid",
+    "editTrip": "Edit trip",
+    "saveChanges": "Save trip changes",
+    "shareTrip": "Share trip details",
+    "shareSummary": "RideMate shared ride: {{pickup}} → {{dest}} on {{depart}}.{{carInfo}}",
+    "vehicleInfoTitle": "Booked vehicle",
     "suggestedMatches": "Similar open trips"
   },
   "chat": {
@@ -204,7 +209,11 @@
     "statusLive": "Live",
     "statusConnecting": "Connecting...",
     "statusOffline": "Offline",
-    "emptyMessages": "No messages yet. Say hello to coordinate pickup!"
+    "emptyMessages": "No messages yet. Say hello to coordinate pickup!",
+    "quickOnMyWay": "On my way",
+    "quickAtPickup": "At pickup point",
+    "quickFiveMins": "5 mins away",
+    "quickMainGate": "Waiting at main gate"
   },
   "fare": {
     "title": "Fare split",
@@ -229,8 +238,17 @@
     "shareConfirmedBadge": "You confirmed your share",
     "markBooked": "Mark ride as Booked",
     "markBookedHint": "All joined riders must confirm their share first.",
+    "vehicleDetailsTitle": "Booked car details (optional)",
+    "rideAppLabel": "Ride app",
+    "carModelLabel": "Car & color (e.g. Toyota Vitz, Silver)",
+    "plateNumberLabel": "Plate number (e.g. AA-2-B1234)",
+    "saveVehicleDetails": "Save vehicle details",
     "paymentChecklist": "Payment checklist (cash or mobile money outside app)",
     "markPaid": "Mark Paid",
+    "markPaidCash": "Paid · Cash",
+    "markPaidMobile": "Paid · Mobile money",
+    "methodCash": "Cash",
+    "methodMobile": "Mobile money",
     "markNoShow": "No-show",
     "markCompleted": "Complete trip"
   },

@@ -5,8 +5,6 @@ import {
   HttpCode,
   HttpStatus,
   Param,
-  ParseFloatPipe,
-  ParseIntPipe,
   ParseUUIDPipe,
   Patch,
   Post,
@@ -15,6 +13,7 @@ import {
 import { AuthenticatedUser, CurrentUser } from '../common/decorators/current-user.decorator';
 import {
   CreateTripDto,
+  NearbyTripsQueryDto,
   SearchTripsQueryDto,
   SuggestPlacesQueryDto,
   UpdateTripDto,
@@ -40,13 +39,8 @@ export class TripsController {
   }
 
   @Get('nearby')
-  nearbyTrips(
-    @CurrentUser() user: AuthenticatedUser,
-    @Query('lat', ParseFloatPipe) lat: number,
-    @Query('lng', ParseFloatPipe) lng: number,
-    @Query('radius', new ParseIntPipe({ optional: true })) radius?: number,
-  ) {
-    return this.tripsService.findNearbyTrips(user.id, lat, lng, radius ?? 5000);
+  nearbyTrips(@CurrentUser() user: AuthenticatedUser, @Query() query: NearbyTripsQueryDto) {
+    return this.tripsService.findNearbyTrips(user.id, query.lat, query.lng, query.radius ?? 25000);
   }
 
   @Get('mine')

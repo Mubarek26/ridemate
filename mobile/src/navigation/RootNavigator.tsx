@@ -18,6 +18,7 @@ import { FindScreen } from '../features/search/FindScreen';
 import { HomeScreen } from '../features/search/HomeScreen';
 import { LocationPickerScreen } from '../features/search/LocationPickerScreen';
 import { MyTripsScreen } from '../features/trips/MyTripsScreen';
+import { EditTripScreen } from '../features/trips/EditTripScreen';
 import { PostTripScreen } from '../features/trips/PostTripScreen';
 import { TripDetailsScreen } from '../features/trips/TripDetailsScreen';
 import { useAuthStore } from '../store/authStore';
@@ -143,6 +144,11 @@ export function RootNavigator() {
         name="TripDetails"
         component={TripDetailsScreen}
         options={{ title: t('tripDetails.title') }}
+      />
+      <RootStack.Screen
+        name="EditTrip"
+        component={EditTripScreen}
+        options={{ title: t('tripDetails.editTrip') }}
       />
       <RootStack.Screen
         name="TripChat"

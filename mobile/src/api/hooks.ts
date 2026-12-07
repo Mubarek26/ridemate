@@ -49,10 +49,11 @@ export function useNearbyTripsQuery(lat: number, lng: number, enabled = true) {
   return useQuery({
     queryKey: ['trips', 'nearby', lat.toFixed(3), lng.toFixed(3)],
     enabled,
+    placeholderData: (previousData) => previousData,
     queryFn: async () => {
       try {
         const { data } = await apiClient.get<SearchTripResult[]>('/trips/nearby', {
-          params: { lat, lng, radius: 5000 },
+          params: { lat, lng, radius: 25000 },
         });
         await cacheNearbyTrips(data);
         return data;
@@ -326,12 +327,40 @@ export function useTripActionMutation(tripId: string) {
       onSuccess: invalidate,
     }),
     markBooked: useMutation({
-      mutationFn: async () => (await apiClient.post(`/trips/${tripId}/mark-booked`)).data,
+      mutationFn: async (details?: {
+        rideApp?: string;
+        carModel?: string;
+        carColor?: string;
+        plateNumber?: string;
+      }) => (await apiClient.post(`/trips/${tripId}/mark-booked`, details ?? {})).data,
+      onSuccess: invalidate,
+    }),
+    updateRideDetails: useMutation({
+      mutationFn: async (details: {
+        rideApp?: string;
+        carModel?: string;
+        carColor?: string;
+        plateNumber?: string;
+      }) => (await apiClient.patch(`/trips/${tripId}/ride-details`, details)).data,
+      onSuccess: invalidate,
+    }),
+    updateTrip: useMutation({
+      mutationFn: async (payload: {
+        departAt?: string;
+        seatsTotal?: number;
+        estimatedFareEtb?: number;
+        notes?: string;
+        womenOnly?: boolean;
+      }) => (await apiClient.patch(`/trips/${tripId}`, payload)).data,
       onSuccess: invalidate,
     }),
     markPaid: useMutation({
-      mutationFn: async (userId: string) =>
-        (await apiClient.post(`/trips/${tripId}/members/${userId}/paid`)).data,
+      mutationFn: async (input: { userId: string; paymentMethod?: 'cash' | 'mobile_money' }) =>
+        (
+          await apiClient.post(`/trips/${tripId}/members/${input.userId}/paid`, {
+            ...(input.paymentMethod ? { paymentMethod: input.paymentMethod } : {}),
+          })
+        ).data,
       onSuccess: invalidate,
     }),
     markNoShow: useMutation({

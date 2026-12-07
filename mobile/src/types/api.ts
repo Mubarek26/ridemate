@@ -55,6 +55,7 @@ export interface TripMemberDto {
   shareEtb: number | null;
   shareConfirmed: boolean;
   paymentStatus: PaymentStatus;
+  paymentMethod?: 'cash' | 'mobile_money' | null;
   user: {
     id: string;
     fullName: string | null;
@@ -86,6 +87,10 @@ export interface TripDetail {
   estimatedFareEtb: number | null;
   finalFareEtb: number | null;
   bookerId: string | null;
+  rideApp: string | null;
+  carModel: string | null;
+  carColor: string | null;
+  plateNumber: string | null;
   womenOnly: boolean;
   notes: string | null;
   status: TripStatus;
@@ -124,6 +129,10 @@ export interface SearchTripResult {
   estimatedFareEtb: number | null;
   finalFareEtb: number | null;
   bookerId: string | null;
+  rideApp: string | null;
+  carModel: string | null;
+  carColor: string | null;
+  plateNumber: string | null;
   womenOnly: boolean;
   notes: string | null;
   status: TripStatus;

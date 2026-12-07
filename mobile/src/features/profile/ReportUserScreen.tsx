@@ -1,13 +1,14 @@
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Alert, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { apiClient, getApiErrorMessage } from '../../api/client';
 import { Button } from '../../components/Button';
 import { Input } from '../../components/Input';
 import { RootStackParamList } from '../../navigation/types';
 import { colors, radius, spacing, touchTarget } from '../../theme';
+import { showNotice } from '../../utils/dialog';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'ReportUser'>;
 
@@ -32,9 +33,12 @@ export function ReportUserScreen({ route, navigation }: Props) {
         reason: t(`report.reasons.${reasonKey}`),
         ...(details.trim() ? { details: details.trim() } : {}),
       });
-      Alert.alert(t('report.title'), t('report.submitted'), [
-        { text: t('common.done'), onPress: () => navigation.goBack() },
-      ]);
+      showNotice({
+        title: t('report.title'),
+        message: t('report.submitted'),
+        buttonText: t('common.done'),
+        onOk: () => navigation.goBack(),
+      });
     } catch (err) {
       setError(getApiErrorMessage(err, t('common.errorGeneric')));
     } finally {

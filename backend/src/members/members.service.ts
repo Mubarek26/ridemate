@@ -86,8 +86,6 @@ export class MembersService {
       });
     }
 
-    await this.tripsService.assertNoOverlappingActiveTrip(userId, trip.departAt, tripId);
-
     const existing = await this.prisma.tripMember.findUnique({
       where: { tripId_userId: { tripId, userId } },
     });
@@ -182,8 +180,6 @@ export class MembersService {
         message: 'User does not have a pending join request for this trip',
       });
     }
-
-    await this.tripsService.assertNoOverlappingActiveTrip(targetUserId, trip.departAt, tripId);
 
     const newSeatsTaken = trip.seatsTaken + 1;
     const nextStatus = nextStatusAfterSeatChange(trip.status, newSeatsTaken, trip.seatsTotal);

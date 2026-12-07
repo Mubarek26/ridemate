@@ -24,6 +24,7 @@ export type RootStackParamList = {
     initialLabel?: string;
   };
   TripDetails: { tripId: string };
+  EditTrip: { tripId: string };
   TripChat: { tripId: string };
   FareSplit: { tripId: string };
   RateTrip: { tripId: string };

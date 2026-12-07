@@ -209,3 +209,20 @@ export class SuggestPlacesQueryDto {
   @Type(() => Number)
   limit?: number;
 }
+
+export class NearbyTripsQueryDto {
+  @IsLatitude()
+  @Type(() => Number)
+  lat!: number;
+
+  @IsLongitude()
+  @Type(() => Number)
+  lng!: number;
+
+  @IsOptional()
+  @IsInt()
+  @Min(500)
+  @Max(100000)
+  @Type(() => Number)
+  radius?: number;
+}
