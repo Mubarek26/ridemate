@@ -216,3 +216,16 @@ The repository includes a root [render.yaml](render.yaml) Blueprint configured f
 4. Once deployed (e.g., `https://ridemate-backend.onrender.com`), point your clients at it:
    - `backoffice/.env`: `VITE_API_URL=https://ridemate-backend.onrender.com/api/v1`
    - `mobile/.env`: `EXPO_PUBLIC_API_URL=https://ridemate-backend.onrender.com/api/v1` and `EXPO_PUBLIC_SOCKET_URL=https://ridemate-backend.onrender.com`
+
+---
+
+## Deploying the Backoffice to Vercel
+
+`backoffice/` includes [backoffice/vercel.json](backoffice/vercel.json) with React Router SPA rewrites (`/(.*) -> /index.html`), Vite build configuration, and security headers.
+
+1. In the [Vercel Dashboard](https://vercel.com/new), import your GitHub repository (`Mubarek26/ridemate`).
+2. Set **Root Directory** to `backoffice` (Framework Preset: **Vite**).
+3. Under **Environment Variables**, add:
+   - `VITE_API_URL` = `https://<your-render-service>.onrender.com/api/v1`
+4. Click **Deploy**.
+5. *(Recommended for production)* In your Render backend service's **Environment** tab, set `CORS_ORIGIN` to your Vercel URL (e.g., `https://ridemate-backoffice.vercel.app`) instead of `*`.

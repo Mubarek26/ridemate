@@ -1,6 +1,9 @@
 {
   "name": "ridemate-backoffice",
   "private": true,
+  "engines": {
+    "node": ">=20.0.0"
+  },
   "version": "0.1.0",
   "type": "module",
   "scripts": {
