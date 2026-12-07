@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "193283192668",
+    "project_id": "ridemate-1a01f",
+    "storage_bucket": "ridemate-1a01f.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:193283192668:android:cfbf40d04ae73e5b9df399",
+        "android_client_info": {
+          "package_name": "com.ridemate.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDDoPZ5aZqTY-1bGsC6ABf4_ZtctVoCT5A"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
