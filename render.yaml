@@ -1,0 +1,64 @@
+databases:
+  - name: ridemate-db
+    databaseName: ridemate
+    user: ridemate
+    plan: free
+    region: frankfurt
+
+services:
+  - type: web
+    name: ridemate-backend
+    runtime: node
+    region: frankfurt
+    plan: free
+    rootDir: backend
+    buildCommand: npm ci --include=dev && npx prisma generate && npm run build
+    startCommand: npx prisma migrate deploy && npm run start:prod
+    healthCheckPath: /api/v1/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: DATABASE_URL
+        fromDatabase:
+          name: ridemate-db
+          property: connectionString
+      - key: JWT_ACCESS_SECRET
+        generateValue: true
+      - key: JWT_REFRESH_SECRET
+        generateValue: true
+      - key: JWT_ACCESS_TTL_SECONDS
+        value: "900"
+      - key: JWT_REFRESH_TTL_DAYS
+        value: "30"
+      - key: ADMIN_API_KEY
+        generateValue: true
+      - key: ADMIN_JWT_SECRET
+        generateValue: true
+      - key: ADMIN_SEED_EMAIL
+        value: admin@ridemate.et
+      - key: ADMIN_SEED_PASSWORD
+        sync: false
+      - key: OTP_REQUIRED
+        value: "false"
+      - key: SMS_PROVIDER
+        value: console
+      - key: OTP_TTL_SECONDS
+        value: "300"
+      - key: OTP_MAX_ATTEMPTS
+        value: "5"
+      - key: OTP_RATE_LIMIT_PER_HOUR
+        value: "3"
+      - key: MATCH_PICKUP_RADIUS_M
+        value: "1000"
+      - key: MATCH_DEST_RADIUS_M
+        value: "1500"
+      - key: MATCH_TIME_WINDOW_MINUTES
+        value: "30"
+      - key: MAX_SEATS_PER_TRIP
+        value: "4"
+      - key: TRIP_DAILY_CREATE_LIMIT
+        value: "10"
+      - key: AUTO_COMPLETE_HOURS_AFTER_DEPART
+        value: "6"
+      - key: CORS_ORIGIN
+        value: "*"

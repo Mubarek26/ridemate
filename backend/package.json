@@ -3,6 +3,9 @@
   "version": "0.1.0",
   "description": "RideMate ride-split MVP backend (NestJS + PostgreSQL/PostGIS + Prisma + Socket.IO)",
   "private": true,
+  "engines": {
+    "node": ">=20.0.0"
+  },
   "scripts": {
     "build": "nest build",
     "format": "prettier --write \"src/**/*.ts\" \"test/**/*.ts\"",

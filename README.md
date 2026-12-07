@@ -9,6 +9,7 @@ RideMate lets riders heading from the same pickup area to the same destination a
 ```text
 e:\Guzo\
 ├── docker-compose.yml            # PostgreSQL 16 + PostGIS 3.4 container
+├── render.yaml                   # Render Blueprint (ridemate-backend + ridemate-db)
 ├── README.md
 ├── backend/                      # NestJS + TypeScript strict + Prisma + Socket.IO
 │   ├── Dockerfile
@@ -201,3 +202,17 @@ e:\Guzo\
    npm run dev
    ```
    Open `http://localhost:5173` and sign in with your seeded `super_admin` credentials.
+
+---
+
+## Deploying the Backend to Render
+
+The repository includes a root [render.yaml](render.yaml) Blueprint configured for `backend/` (`ridemate-backend` Node web service + `ridemate-db` managed PostgreSQL database).
+
+1. **Push your changes to GitHub** (`origin` remote).
+2. In the [Render Dashboard](https://dashboard.render.com/), click **New +** → **Blueprint** and connect your GitHub repository.
+3. Render reads `render.yaml`, prompts for `ADMIN_SEED_PASSWORD`, auto-generates `JWT_ACCESS_SECRET`, `JWT_REFRESH_SECRET`, `ADMIN_JWT_SECRET`, and `ADMIN_API_KEY`, provisions `ridemate-db`, runs `npx prisma migrate deploy`, and starts the server (`healthCheckPath: /api/v1/health`).
+   - **Optional — Using external Neon Postgres instead of Render Postgres**: Replace `DATABASE_URL` in the Render service's **Environment** tab with your direct/pooled Neon connection string (`sslmode=require`).
+4. Once deployed (e.g., `https://ridemate-backend.onrender.com`), point your clients at it:
+   - `backoffice/.env`: `VITE_API_URL=https://ridemate-backend.onrender.com/api/v1`
+   - `mobile/.env`: `EXPO_PUBLIC_API_URL=https://ridemate-backend.onrender.com/api/v1` and `EXPO_PUBLIC_SOCKET_URL=https://ridemate-backend.onrender.com`
