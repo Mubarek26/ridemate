@@ -300,5 +300,27 @@
   "notifications": {
     "title": "Notifications",
     "empty": "No notifications yet."
+  },
+  "commute": {
+    "screenTitle": "Saved Places & Alerts",
+    "savedPlacesTitle": "Saved Places",
+    "savedPlacesEmpty": "Save your Home, Work, or frequent stops for 1-tap search.",
+    "addPlace": "Add saved place",
+    "placeNameLabel": "Short name (e.g. Home, Work)",
+    "placeNamePlaceholder": "Home",
+    "pickLocationFirst": "Pick location on map",
+    "savePlace": "Save place",
+    "savedPlaceToast": "Place saved!",
+    "alertsTitle": "Route Alerts",
+    "alertsSubtitle": "Get notified automatically when a matching trip is posted.",
+    "alertsEmpty": "No route alerts yet. Search a route and tap \"Notify me on this route\".",
+    "notifyRouteBtn": "Notify me on this route",
+    "watchingRoute": "Watching this route",
+    "alertCreated": "Route alert saved! We will notify you when a matching trip is posted.",
+    "searchNow": "Search now",
+    "delete": "Remove",
+    "manage": "Manage",
+    "tapToFillDest": "Tap a saved place to fill your destination",
+    "womenOnlyBadge": "Women only"
   }
 }

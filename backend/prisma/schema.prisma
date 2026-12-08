@@ -85,6 +85,8 @@ model User {
   blocksInitiated Block[]        @relation("BlocksInitiated")
   blocksReceived  Block[]        @relation("BlocksReceived")
   notifications   Notification[]
+  savedPlaces     SavedPlace[]
+  commuteAlerts   CommuteAlert[]
 
   @@map("users")
 }
@@ -311,4 +313,45 @@ model SystemSetting {
   updatedBy AdminUser? @relation(fields: [updatedById], references: [id], onDelete: SetNull)
 
   @@map("system_settings")
+}
+
+model SavedPlace {
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String   @map("user_id") @db.Uuid
+  name      String
+  label     String
+  lat       Float
+  lng       Float
+  icon      String   @default("pin")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+  @@map("saved_places")
+}
+
+model CommuteAlert {
+  id              String    @id @default(uuid()) @db.Uuid
+  userId          String    @map("user_id") @db.Uuid
+  pickupLabel     String    @map("pickup_label")
+  pickupLat       Float     @map("pickup_lat")
+  pickupLng       Float     @map("pickup_lng")
+  destLabel       String    @map("dest_label")
+  destLat         Float     @map("dest_lat")
+  destLng         Float     @map("dest_lng")
+  pickupRadiusM   Int       @default(1500) @map("pickup_radius_m")
+  destRadiusM     Int       @default(2000) @map("dest_radius_m")
+  womenOnly       Boolean   @default(false) @map("women_only")
+  isActive        Boolean   @default(true) @map("is_active")
+  lastTriggeredAt DateTime? @map("last_triggered_at") @db.Timestamptz(6)
+  createdAt       DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt       DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+  @@index([isActive])
+  @@map("commute_alerts")
 }

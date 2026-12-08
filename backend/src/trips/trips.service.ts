@@ -10,6 +10,7 @@ import { ConfigService } from '@nestjs/config';
 import { Prisma, TripStatus } from '@prisma/client';
 import { randomUUID } from 'crypto';
 import { maskPhoneNumber } from '../common/utils/phone.util';
+import { CommuteService } from '../commute/commute.service';
 import { NotificationsService } from '../notifications/notifications.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { isUserFlagged } from '../users/user-presenter';
@@ -90,6 +91,7 @@ export class TripsService {
     private readonly prisma: PrismaService,
     private readonly config: ConfigService,
     private readonly notifications: NotificationsService,
+    private readonly commuteService: CommuteService,
   ) {}
 
   async createTrip(userId: string, dto: CreateTripDto) {
@@ -216,8 +218,9 @@ export class TripsService {
     ]);
 
     // Notify creators of matching open trips
+    let creatorIdsToNotify: string[] = [];
     if (matches.length > 0) {
-      const creatorIdsToNotify = matches.map((m) => m.creatorId).filter((cid) => cid !== userId);
+      creatorIdsToNotify = matches.map((m) => m.creatorId).filter((cid) => cid !== userId);
       if (creatorIdsToNotify.length > 0) {
         await this.notifications.notifyUsers(creatorIdsToNotify, 'trip_match', {
           tripId,
@@ -228,6 +231,23 @@ export class TripsService {
         });
       }
     }
+
+    await this.commuteService.notifyMatchingAlertsForTrip(
+      {
+        id: tripId,
+        creatorId: userId,
+        creatorName: creator.fullName,
+        creatorGender: creator.gender,
+        pickupLabel: dto.pickupLabel.trim(),
+        pickupLat: dto.pickupLat,
+        pickupLng: dto.pickupLng,
+        destLabel: dto.destLabel.trim(),
+        destLat: dto.destLat,
+        destLng: dto.destLng,
+        womenOnly: dto.womenOnly ?? false,
+      },
+      creatorIdsToNotify,
+    );
 
     return {
       trip,

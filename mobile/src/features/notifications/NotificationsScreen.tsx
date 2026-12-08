@@ -19,6 +19,7 @@ function iconForType(type: string): string {
   if (type === 'trip_booked') return '🚕';
   if (type === 'trip_cancelled') return '✕';
   if (type === 'rate_prompt') return '★';
+  if (type === 'route_alert') return '📍';
   if (type === 'join_request' || type === 'request_accepted' || type === 'member_joined') {
     return '🙋';
   }

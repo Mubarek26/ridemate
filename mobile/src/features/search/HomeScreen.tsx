@@ -15,9 +15,11 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import {
+  useCommuteAlertsQuery,
   useMyTripsQuery,
   useNearbyTripsQuery,
   useNotificationsQuery,
+  useSavedPlacesQuery,
 } from '../../api/hooks';
 import { Avatar } from '../../components/Avatar';
 import { Button } from '../../components/Button';
@@ -29,7 +31,7 @@ import { useAuthStore } from '../../store/authStore';
 import { useLocationDraftStore } from '../../store/locationDraftStore';
 import { colors, radius, spacing, touchTarget } from '../../theme';
 import { PickedLocation } from '../../types/api';
-import { formatDateTime } from '../../utils/format';
+import { formatDateTime, getSavedPlaceIconEmoji } from '../../utils/format';
 
 type Props = CompositeScreenProps<
   BottomTabScreenProps<MainTabParamList, 'Home'>,
@@ -117,6 +119,10 @@ export function HomeScreen({ navigation }: Props) {
   const nearbyQuery = useNearbyTripsQuery(coords.lat, coords.lng);
   const upcomingQuery = useMyTripsQuery('upcoming');
   const notificationsQuery = useNotificationsQuery();
+  const savedPlacesQuery = useSavedPlacesQuery();
+  const commuteAlertsQuery = useCommuteAlertsQuery();
+  const savedPlaces = savedPlacesQuery.data ?? [];
+  const activeAlertsCount = (commuteAlertsQuery.data ?? []).filter((a) => a.isActive).length;
 
   const unreadCount = useMemo(
     () => (notificationsQuery.data ?? []).filter((n) => !n.readAt).length,
@@ -330,6 +336,45 @@ export function HomeScreen({ navigation }: Props) {
                   />
                 </View>
               </View>
+
+              <View style={styles.sectionHeaderRow}>
+                <Text style={styles.miniHeading}>{t('commute.savedPlacesTitle')}</Text>
+                <TouchableOpacity onPress={() => navigation.navigate('SavedPlacesAlerts')}>
+                  <Text style={styles.manageLink}>
+                    {t('commute.manage')}
+                    {activeAlertsCount > 0 ? ` (${activeAlertsCount} 🔔)` : ''}
+                  </Text>
+                </TouchableOpacity>
+              </View>
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                contentContainerStyle={styles.popularRow}
+              >
+                {savedPlaces.map((sp) => (
+                  <TouchableOpacity
+                    key={sp.id}
+                    style={[styles.popularChip, styles.savedChip]}
+                    onPress={() =>
+                      handleQuickDestination({
+                        label: sp.label,
+                        lat: sp.lat,
+                        lng: sp.lng,
+                      })
+                    }
+                  >
+                    <Text style={styles.popularChipText}>
+                      {getSavedPlaceIconEmoji(sp.icon)} {sp.name}
+                    </Text>
+                  </TouchableOpacity>
+                ))}
+                <TouchableOpacity
+                  style={styles.popularChip}
+                  onPress={() => navigation.navigate('SavedPlacesAlerts')}
+                >
+                  <Text style={styles.manageChipText}>+ {t('commute.addPlace')}</Text>
+                </TouchableOpacity>
+              </ScrollView>
 
               <Text style={styles.miniHeading}>{t('home.popularDestinations')}</Text>
               <ScrollView
@@ -655,6 +700,26 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     color: colors.textSecondary,
     marginBottom: spacing.sm,
+  },
+  sectionHeaderRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+  },
+  manageLink: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: colors.primary,
+    marginBottom: spacing.sm,
+  },
+  savedChip: {
+    borderColor: colors.primary,
+    backgroundColor: colors.primaryLight,
+  },
+  manageChipText: {
+    fontSize: 13,
+    fontWeight: '700',
+    color: colors.primaryDark,
   },
   popularRow: {
     gap: spacing.sm,

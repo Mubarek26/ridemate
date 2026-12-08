@@ -119,6 +119,13 @@ export function ProfileScreen({ navigation }: Props) {
           <View style={styles.card}>
             <TouchableOpacity
               style={styles.menuItem}
+              onPress={() => navigation.navigate('SavedPlacesAlerts')}
+            >
+              <Text style={styles.menuText}>📍  {t('commute.screenTitle')}</Text>
+              <Text style={styles.chevron}>›</Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              style={styles.menuItem}
               onPress={() => navigation.navigate('Notifications')}
             >
               <Text style={styles.menuText}>🔔  {t('profile.notifications')}</Text>

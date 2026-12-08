@@ -18,11 +18,12 @@ export type RootStackParamList = {
   MainTabs: NavigatorScreenParams<MainTabParamList>;
   PostTrip: undefined;
   LocationPicker: {
-    target: 'searchPickup' | 'searchDest' | 'postPickup' | 'postDest';
+    target: 'searchPickup' | 'searchDest' | 'postPickup' | 'postDest' | 'savedPlace';
     initialLat?: number;
     initialLng?: number;
     initialLabel?: string;
   };
+  SavedPlacesAlerts: undefined;
   TripDetails: { tripId: string };
   EditTrip: { tripId: string };
   TripChat: { tripId: string };

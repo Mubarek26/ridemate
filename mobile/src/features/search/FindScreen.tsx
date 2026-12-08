@@ -14,7 +14,11 @@ import {
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useSearchTripsQuery } from '../../api/hooks';
+import {
+  useCommuteAlertsQuery,
+  useCreateCommuteAlertMutation,
+  useSearchTripsQuery,
+} from '../../api/hooks';
 import { Button } from '../../components/Button';
 import { OfflineBanner } from '../../components/OfflineBanner';
 import { OsmMapView } from '../../components/OsmMapView';
@@ -76,6 +80,43 @@ export function FindScreen({ navigation, route }: Props) {
 
   const query = useSearchTripsQuery(searchParams);
   const results = query.data ?? [];
+  const alertsQuery = useCommuteAlertsQuery();
+  const createAlert = useCreateCommuteAlertMutation();
+  const [alertSavedNotice, setAlertSavedNotice] = useState(false);
+
+  const isWatchingRoute = useMemo(() => {
+    if (!searchPickup || !searchDest) {
+      return false;
+    }
+    return (alertsQuery.data ?? []).some(
+      (a) =>
+        a.isActive &&
+        Math.abs(a.pickupLat - searchPickup.lat) < 0.004 &&
+        Math.abs(a.pickupLng - searchPickup.lng) < 0.004 &&
+        Math.abs(a.destLat - searchDest.lat) < 0.004 &&
+        Math.abs(a.destLng - searchDest.lng) < 0.004,
+    );
+  }, [alertsQuery.data, searchPickup, searchDest]);
+
+  const handleWatchRoute = async () => {
+    if (!searchPickup || !searchDest || createAlert.isPending) {
+      return;
+    }
+    try {
+      await createAlert.mutateAsync({
+        pickupLabel: searchPickup.label,
+        pickupLat: searchPickup.lat,
+        pickupLng: searchPickup.lng,
+        destLabel: searchDest.label,
+        destLat: searchDest.lat,
+        destLng: searchDest.lng,
+        womenOnly,
+      });
+      setAlertSavedNotice(true);
+    } catch {
+      // Handled via mutation state
+    }
+  };
 
   const handleSwap = () => {
     if (!searchPickup && !searchDest) {
@@ -188,6 +229,31 @@ export function FindScreen({ navigation, route }: Props) {
               <Switch value={womenOnly} onValueChange={setWomenOnly} />
             </View>
           ) : null}
+
+          {searchPickup && searchDest ? (
+            <TouchableOpacity
+              style={[styles.chip, (isWatchingRoute || alertSavedNotice) && styles.watchChipActive]}
+              onPress={() => {
+                if (isWatchingRoute) {
+                  navigation.navigate('SavedPlacesAlerts');
+                } else {
+                  void handleWatchRoute();
+                }
+              }}
+              disabled={createAlert.isPending}
+            >
+              <Text
+                style={[
+                  styles.chipText,
+                  (isWatchingRoute || alertSavedNotice) && styles.watchChipTextActive,
+                ]}
+              >
+                {isWatchingRoute || alertSavedNotice
+                  ? `✓ ${t('commute.watchingRoute')}`
+                  : `🔔 ${t('commute.notifyRouteBtn')}`}
+              </Text>
+            </TouchableOpacity>
+          ) : null}
         </ScrollView>
 
         {showTimePicker ? (
@@ -263,6 +329,26 @@ export function FindScreen({ navigation, route }: Props) {
                 onPress={() => navigation.navigate('PostTrip')}
                 style={styles.postBtn}
               />
+              <Button
+                title={
+                  isWatchingRoute || alertSavedNotice
+                    ? `✓ ${t('commute.watchingRoute')}`
+                    : `🔔 ${t('commute.notifyRouteBtn')}`
+                }
+                variant="outline"
+                loading={createAlert.isPending}
+                onPress={() => {
+                  if (isWatchingRoute) {
+                    navigation.navigate('SavedPlacesAlerts');
+                  } else {
+                    void handleWatchRoute();
+                  }
+                }}
+                style={styles.watchEmptyBtn}
+              />
+              {alertSavedNotice ? (
+                <Text style={styles.alertSavedText}>{t('commute.alertCreated')}</Text>
+              ) : null}
             </View>
           }
         />
@@ -465,5 +551,24 @@ const styles = StyleSheet.create({
   postBtn: {
     marginTop: spacing.lg,
     minWidth: 180,
+  },
+  watchEmptyBtn: {
+    marginTop: spacing.sm,
+    minWidth: 220,
+  },
+  alertSavedText: {
+    marginTop: spacing.sm,
+    fontSize: 12,
+    fontWeight: '600',
+    color: colors.primaryDark,
+    textAlign: 'center',
+  },
+  watchChipActive: {
+    backgroundColor: colors.primaryLight,
+    borderColor: colors.primary,
+  },
+  watchChipTextActive: {
+    color: colors.primaryDark,
+    fontWeight: '700',
   },
 });

@@ -223,3 +223,35 @@ export interface PlaceSuggestion {
   source: 'popular' | 'frequent' | 'osm' | 'recent';
   usageCount?: number;
 }
+
+export type SavedPlaceIcon = 'home' | 'work' | 'school' | 'pin';
+
+export interface SavedPlace {
+  id: string;
+  userId: string;
+  name: string;
+  label: string;
+  lat: number;
+  lng: number;
+  icon: SavedPlaceIcon;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface CommuteAlert {
+  id: string;
+  userId: string;
+  pickupLabel: string;
+  pickupLat: number;
+  pickupLng: number;
+  destLabel: string;
+  destLat: number;
+  destLng: number;
+  pickupRadiusM: number;
+  destRadiusM: number;
+  womenOnly: boolean;
+  isActive: boolean;
+  lastTriggeredAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+}

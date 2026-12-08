@@ -17,6 +17,7 @@ export type NotificationType =
   | 'departure_reminder'
   | 'rate_prompt'
   | 'trip_match'
+  | 'route_alert'
   | 'member_joined'
   | 'member_left'
   | 'member_removed';

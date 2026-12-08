@@ -3,9 +3,12 @@ import { useAuthStore } from '../store/authStore';
 import {
   AuthTokensResponse,
   ChatMessage,
+  CommuteAlert,
   NotificationItem,
   PublicProfile,
   RequestsInbox,
+  SavedPlace,
+  SavedPlaceIcon,
   SearchTripResult,
   TripDetail,
   UserSummary,
@@ -373,4 +376,109 @@ export function useTripActionMutation(tripId: string) {
       onSuccess: invalidate,
     }),
   };
+}
+
+export function useSavedPlacesQuery() {
+  const accessToken = useAuthStore((s) => s.accessToken);
+  return useQuery({
+    queryKey: ['commute', 'places'],
+    enabled: Boolean(accessToken),
+    queryFn: async () => {
+      const { data } = await apiClient.get<SavedPlace[]>('/commute/places');
+      return data;
+    },
+  });
+}
+
+export function useCreateSavedPlaceMutation() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (payload: {
+      name: string;
+      label: string;
+      lat: number;
+      lng: number;
+      icon: SavedPlaceIcon;
+    }) => {
+      const { data } = await apiClient.post<SavedPlace>('/commute/places', payload);
+      return data;
+    },
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ['commute', 'places'] });
+    },
+  });
+}
+
+export function useDeleteSavedPlaceMutation() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (id: string) => {
+      await apiClient.delete(`/commute/places/${id}`);
+    },
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ['commute', 'places'] });
+    },
+  });
+}
+
+export function useCommuteAlertsQuery() {
+  const accessToken = useAuthStore((s) => s.accessToken);
+  return useQuery({
+    queryKey: ['commute', 'alerts'],
+    enabled: Boolean(accessToken),
+    queryFn: async () => {
+      const { data } = await apiClient.get<CommuteAlert[]>('/commute/alerts');
+      return data;
+    },
+  });
+}
+
+export function useCreateCommuteAlertMutation() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (payload: {
+      pickupLabel: string;
+      pickupLat: number;
+      pickupLng: number;
+      destLabel: string;
+      destLat: number;
+      destLng: number;
+      pickupRadiusM?: number;
+      destRadiusM?: number;
+      womenOnly?: boolean;
+    }) => {
+      const { data } = await apiClient.post<CommuteAlert>('/commute/alerts', payload);
+      return data;
+    },
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ['commute', 'alerts'] });
+    },
+  });
+}
+
+export function useToggleCommuteAlertMutation() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (payload: { id: string; isActive: boolean }) => {
+      const { data } = await apiClient.patch<CommuteAlert>(`/commute/alerts/${payload.id}`, {
+        isActive: payload.isActive,
+      });
+      return data;
+    },
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ['commute', 'alerts'] });
+    },
+  });
+}
+
+export function useDeleteCommuteAlertMutation() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (id: string) => {
+      await apiClient.delete(`/commute/alerts/${id}`);
+    },
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ['commute', 'alerts'] });
+    },
+  });
 }

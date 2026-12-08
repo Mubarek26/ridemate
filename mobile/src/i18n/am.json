@@ -300,5 +300,27 @@
   "notifications": {
     "title": "ማሳወቂያዎች",
     "empty": "እስካሁን ምንም ማሳወቂያ የለም።"
+  },
+  "commute": {
+    "screenTitle": "የተቀመጡ ቦታዎች እና ማንቂያዎች",
+    "savedPlacesTitle": "የተቀመጡ ቦታዎች",
+    "savedPlacesEmpty": "በአንድ ንክኪ ለመፈለግ ቤት፣ ሥራ ወይም ተደጋጋሚ መነሻዎችን ያስቀምጡ።",
+    "addPlace": "ቦታ አስቀምጥ",
+    "placeNameLabel": "አጭር ስም (ለምሳሌ ቤት፣ ሥራ)",
+    "placeNamePlaceholder": "ቤት",
+    "pickLocationFirst": "በካርታ ላይ ቦታ ይምረጡ",
+    "savePlace": "ቦታውን አስቀምጥ",
+    "savedPlaceToast": "ቦታው ተቀምጧል!",
+    "alertsTitle": "የመንገድ ማንቂያዎች",
+    "alertsSubtitle": "ተመሳሳይ ጉዞ ሲለጠፍ በራስ-ሰር ማሳወቂያ ይደርስዎታል።",
+    "alertsEmpty": "እስካሁን ምንም የመንገድ ማንቂያ የለም። መንገድ ፈልገው \"በዚህ መንገድ አሳውቀኝ\" የሚለውን ይንኩ።",
+    "notifyRouteBtn": "በዚህ መንገድ አሳውቀኝ",
+    "watchingRoute": "መንገዱ ክትትል ላይ ነው",
+    "alertCreated": "የመንገድ ማንቂያ ተቀምጧል! ተመሳሳይ ጉዞ ሲለጠፍ እናሳውቅዎታለን።",
+    "searchNow": "አሁን ፈልግ",
+    "delete": "አስወግድ",
+    "manage": "አስተዳድር",
+    "tapToFillDest": "መድረሻዎን ለመሙላት የተቀመጠ ቦታ ይንኩ",
+    "womenOnlyBadge": "ለሴቶች ብቻ"
   }
 }

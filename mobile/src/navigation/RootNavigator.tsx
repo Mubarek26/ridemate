@@ -17,6 +17,7 @@ import { ReportUserScreen } from '../features/profile/ReportUserScreen';
 import { FindScreen } from '../features/search/FindScreen';
 import { HomeScreen } from '../features/search/HomeScreen';
 import { LocationPickerScreen } from '../features/search/LocationPickerScreen';
+import { SavedPlacesAlertsScreen } from '../features/search/SavedPlacesAlertsScreen';
 import { MyTripsScreen } from '../features/trips/MyTripsScreen';
 import { EditTripScreen } from '../features/trips/EditTripScreen';
 import { PostTripScreen } from '../features/trips/PostTripScreen';
@@ -174,6 +175,11 @@ export function RootNavigator() {
         name="Notifications"
         component={NotificationsScreen}
         options={{ title: t('notifications.title') }}
+      />
+      <RootStack.Screen
+        name="SavedPlacesAlerts"
+        component={SavedPlacesAlertsScreen}
+        options={{ title: t('commute.screenTitle') }}
       />
       <RootStack.Screen
         name="ReportUser"

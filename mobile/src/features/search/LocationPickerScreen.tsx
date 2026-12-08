@@ -6,6 +6,7 @@ import {
   ActivityIndicator,
   FlatList,
   Keyboard,
+  ScrollView,
   StyleSheet,
   Text,
   TextInput,
@@ -14,6 +15,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { apiClient } from '../../api/client';
+import { useSavedPlacesQuery } from '../../api/hooks';
 import { Button } from '../../components/Button';
 import { Input } from '../../components/Input';
 import { OsmMapView } from '../../components/OsmMapView';
@@ -21,6 +23,7 @@ import { RootStackParamList } from '../../navigation/types';
 import { useLocationDraftStore } from '../../store/locationDraftStore';
 import { colors, radius, spacing, touchTarget } from '../../theme';
 import { PlaceSuggestion } from '../../types/api';
+import { getSavedPlaceIconEmoji } from '../../utils/format';
 import { getRecentPlaces, saveRecentPlace } from '../../utils/offlineCache';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'LocationPicker'>;
@@ -34,6 +37,8 @@ export function LocationPickerScreen({ route, navigation }: Props) {
   const { target, initialLat, initialLng, initialLabel } = route.params;
   const { t } = useTranslation();
   const setPickedLocation = useLocationDraftStore((s) => s.setPickedLocation);
+  const savedPlacesQuery = useSavedPlacesQuery();
+  const savedPlaces = savedPlacesQuery.data ?? [];
 
   const [lat, setLat] = useState(initialLat ?? DEFAULT_LAT);
   const [lng, setLng] = useState(initialLng ?? DEFAULT_LNG);
@@ -334,6 +339,34 @@ export function LocationPickerScreen({ route, navigation }: Props) {
             ) : null}
           </View>
         ) : null}
+
+        {target !== 'savedPlace' && savedPlaces.length > 0 && !showDropdown ? (
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={styles.savedChipsRow}
+          >
+            {savedPlaces.map((sp) => (
+              <TouchableOpacity
+                key={sp.id}
+                style={styles.savedChip}
+                onPress={() => {
+                  skipNextSearchRef.current = true;
+                  setLat(sp.lat);
+                  setLng(sp.lng);
+                  setLabel(sp.label);
+                  setSearchText(sp.name);
+                  setSearchFocused(false);
+                  Keyboard.dismiss();
+                }}
+              >
+                <Text style={styles.savedChipText}>
+                  {getSavedPlaceIconEmoji(sp.icon)} {sp.name}
+                </Text>
+              </TouchableOpacity>
+            ))}
+          </ScrollView>
+        ) : null}
       </View>
 
       <View style={styles.mapWrapper}>
@@ -413,6 +446,23 @@ const styles = StyleSheet.create({
     minHeight: touchTarget.minHeight,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  savedChipsRow: {
+    gap: spacing.xs,
+    paddingTop: spacing.xs,
+  },
+  savedChip: {
+    backgroundColor: colors.primaryLight,
+    borderWidth: 1,
+    borderColor: colors.primary,
+    borderRadius: radius.full,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.xs,
+  },
+  savedChipText: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: colors.primaryDark,
   },
   clearText: {
     fontSize: 15,

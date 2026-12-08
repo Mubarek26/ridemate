@@ -6,6 +6,7 @@ import { AdminModule } from './admin/admin.module';
 import { AuthModule } from './auth/auth.module';
 import { JwtAuthGuard } from './auth/jwt-auth.guard';
 import { ChatModule } from './chat/chat.module';
+import { CommuteModule } from './commute/commute.module';
 import { HttpExceptionFilter } from './common/filters/http-exception.filter';
 import { AppLogger } from './common/logger/app-logger.service';
 import { FareModule } from './fare/fare.module';
@@ -35,6 +36,7 @@ import { UsersModule } from './users/users.module';
     ChatModule,
     RatingsModule,
     ReportsModule,
+    CommuteModule,
     AdminModule,
   ],
   controllers: [HealthController],

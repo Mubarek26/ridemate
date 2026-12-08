@@ -1,3 +1,18 @@
+import { SavedPlaceIcon } from '../types/api';
+
+export function getSavedPlaceIconEmoji(icon: SavedPlaceIcon | string): string {
+  switch (icon) {
+    case 'home':
+      return '🏠';
+    case 'work':
+      return '💼';
+    case 'school':
+      return '🎓';
+    default:
+      return '📍';
+  }
+}
+
 export function formatEtb(amount: number): string {
   return `${Math.round(amount).toLocaleString()} ETB`;
 }
