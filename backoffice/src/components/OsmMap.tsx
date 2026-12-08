@@ -1,4 +1,6 @@
-import React, { useMemo } from 'react';
+import L from 'leaflet';
+import 'leaflet/dist/leaflet.css';
+import React, { useEffect, useRef } from 'react';
 import type { HotspotPoint } from '../types/admin';
 
 interface RouteOverlay {
@@ -16,98 +18,147 @@ interface OsmMapProps {
   heightClassName?: string;
 }
 
+const ADDIS_CENTER: [number, number] = [9.0192, 38.7525];
+
+function createPopupContent(text: string): HTMLElement {
+  const span = document.createElement('span');
+  span.textContent = text;
+  return span;
+}
+
 export const OsmMap: React.FC<OsmMapProps> = ({
   hotspots,
   route,
   heightClassName = 'h-72',
 }) => {
-  const htmlDoc = useMemo(() => {
-    const payload = JSON.stringify({
-      hotspots: hotspots ?? [],
-      route: route ?? null,
+  const containerRef = useRef<HTMLDivElement | null>(null);
+  const mapRef = useRef<L.Map | null>(null);
+  const layerGroupRef = useRef<L.LayerGroup | null>(null);
+
+  useEffect(() => {
+    const el = containerRef.current;
+    if (!el || mapRef.current) {
+      return;
+    }
+
+    const map = L.map(el, {
+      center: ADDIS_CENTER,
+      zoom: 12,
+      zoomControl: true,
     });
 
-    return `<!doctype html>
-<html>
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
-    <style>
-      html, body, #map { height: 100%; width: 100%; margin: 0; padding: 0; }
-      body { font-family: system-ui, -apple-system, sans-serif; }
-    </style>
-  </head>
-  <body>
-    <div id="map"></div>
-    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-    <script>
-      (function () {
-        var data = ${payload};
-        var map = L.map('map').setView([9.0192, 38.7525], 12);
-        L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-          maxZoom: 19,
-          attribution: '&copy; OpenStreetMap contributors'
-        }).addTo(map);
+    const primaryTiles = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      maxZoom: 19,
+      attribution: '&copy; OpenStreetMap contributors',
+    });
 
-        var bounds = [];
+    let switchedToFallback = false;
+    primaryTiles.on('tileerror', () => {
+      if (switchedToFallback) {
+        return;
+      }
+      switchedToFallback = true;
+      map.removeLayer(primaryTiles);
+      L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
+        maxZoom: 19,
+        subdomains: 'abcd',
+        attribution: '&copy; OpenStreetMap contributors &copy; CARTO',
+      }).addTo(map);
+    });
 
-        if (data.route) {
-          var p = [data.route.pickupLat, data.route.pickupLng];
-          var d = [data.route.destLat, data.route.destLng];
-          var pm = L.circleMarker(p, {
-            radius: 9,
-            color: '#0D6E52',
-            fillColor: '#0D6E52',
-            fillOpacity: 0.9,
-            weight: 2
-          }).addTo(map);
-          pm.bindPopup(document.createTextNode('Pickup: ' + data.route.pickupLabel));
+    primaryTiles.addTo(map);
 
-          var dm = L.circleMarker(d, {
-            radius: 9,
-            color: '#D97706',
-            fillColor: '#D97706',
-            fillOpacity: 0.9,
-            weight: 2
-          }).addTo(map);
-          dm.bindPopup(document.createTextNode('Drop-off: ' + data.route.destLabel));
+    const group = L.layerGroup().addTo(map);
+    mapRef.current = map;
+    layerGroupRef.current = group;
 
-          L.polyline([p, d], { color: '#0D6E52', weight: 3, dashArray: '6, 6' }).addTo(map);
-          bounds.push(p, d);
+    const timer = window.setTimeout(() => {
+      map.invalidateSize();
+    }, 100);
+
+    return () => {
+      window.clearTimeout(timer);
+      map.remove();
+      mapRef.current = null;
+      layerGroupRef.current = null;
+    };
+  }, []);
+
+  useEffect(() => {
+    const map = mapRef.current;
+    const group = layerGroupRef.current;
+    if (!map || !group) {
+      return;
+    }
+
+    group.clearLayers();
+    const bounds: L.LatLngTuple[] = [];
+
+    if (route) {
+      const pickup: L.LatLngTuple = [route.pickupLat, route.pickupLng];
+      const dest: L.LatLngTuple = [route.destLat, route.destLng];
+
+      L.circleMarker(pickup, {
+        radius: 9,
+        color: '#0D6E52',
+        fillColor: '#0D6E52',
+        fillOpacity: 0.9,
+        weight: 2,
+      })
+        .bindPopup(createPopupContent(`Pickup: ${route.pickupLabel}`))
+        .addTo(group);
+
+      L.circleMarker(dest, {
+        radius: 9,
+        color: '#D97706',
+        fillColor: '#D97706',
+        fillOpacity: 0.9,
+        weight: 2,
+      })
+        .bindPopup(createPopupContent(`Drop-off: ${route.destLabel}`))
+        .addTo(group);
+
+      L.polyline([pickup, dest], {
+        color: '#0D6E52',
+        weight: 3,
+        dashArray: '6, 6',
+      }).addTo(group);
+
+      bounds.push(pickup, dest);
+    }
+
+    if (Array.isArray(hotspots)) {
+      for (const pt of hotspots) {
+        if (typeof pt.lat !== 'number' || typeof pt.lng !== 'number') {
+          continue;
         }
+        const radius = Math.min(22, Math.max(7, 6 + pt.count * 2));
+        L.circleMarker([pt.lat, pt.lng], {
+          radius,
+          color: '#094F3B',
+          fillColor: '#0D6E52',
+          fillOpacity: 0.65,
+          weight: 2,
+        })
+          .bindPopup(createPopupContent(`${pt.label} (${pt.count} trips)`))
+          .addTo(group);
+        bounds.push([pt.lat, pt.lng]);
+      }
+    }
 
-        if (Array.isArray(data.hotspots)) {
-          data.hotspots.forEach(function (pt) {
-            if (typeof pt.lat !== 'number' || typeof pt.lng !== 'number') return;
-            var radius = Math.min(22, Math.max(7, 6 + pt.count * 2));
-            var marker = L.circleMarker([pt.lat, pt.lng], {
-              radius: radius,
-              color: '#094F3B',
-              fillColor: '#0D6E52',
-              fillOpacity: 0.65,
-              weight: 2
-            }).addTo(map);
-            marker.bindPopup(document.createTextNode(pt.label + ' (' + pt.count + ' trips)'));
-            bounds.push([pt.lat, pt.lng]);
-          });
-        }
+    if (bounds.length > 0) {
+      map.fitBounds(bounds, { padding: [28, 28], maxZoom: 14 });
+    } else {
+      map.setView(ADDIS_CENTER, 12);
+    }
 
-        if (bounds.length > 0) {
-          map.fitBounds(bounds, { padding: [28, 28], maxZoom: 14 });
-        }
-      })();
-    </script>
-  </body>
-</html>`;
+    map.invalidateSize();
   }, [hotspots, route]);
 
   return (
-    <iframe
-      title="OpenStreetMap view"
-      srcDoc={htmlDoc}
-      className={`w-full rounded-xl border border-slate-200 bg-slate-100 ${heightClassName}`}
-      sandbox="allow-scripts"
+    <div
+      ref={containerRef}
+      className={`relative z-0 w-full overflow-hidden rounded-xl border border-slate-200 bg-slate-100 ${heightClassName}`}
     />
   );
 };
