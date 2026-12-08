@@ -1,5 +1,6 @@
 import axios, { AxiosError, InternalAxiosRequestConfig } from 'axios';
 import { Platform } from 'react-native';
+import i18n from '../i18n';
 import { useAuthStore } from '../store/authStore';
 import { AuthTokensResponse } from '../types/api';
 
@@ -97,18 +98,44 @@ apiClient.interceptors.response.use(
   },
 );
 
-export function getApiErrorMessage(error: unknown, fallback: string): string {
+const TECHNICAL_MESSAGE_PATTERN =
+  /https?:\/\/|Network Error|timeout of|ECONNABORTED|ECONNREFUSED|ENOTFOUND|ERR_NETWORK|Request failed with status code|Internal server error|Cannot (GET|POST|PUT|PATCH|DELETE)\s/i;
+
+export function getApiErrorMessage(error: unknown, fallback?: string): string {
+  const defaultFallback = fallback || i18n.t('common.errorGeneric');
+
   if (axios.isAxiosError(error)) {
-    const data = error.response?.data as { message?: string | string[] } | undefined;
-    if (Array.isArray(data?.message)) {
-      return data.message.join(', ');
-    }
-    if (typeof data?.message === 'string') {
-      return data.message;
-    }
     if (!error.response) {
-      return `Cannot reach server at ${API_BASE_URL} (${error.message})`;
+      const isTimeout =
+        error.code === 'ECONNABORTED' ||
+        error.code === 'ETIMEDOUT' ||
+        /timeout/i.test(error.message ?? '');
+      return isTimeout ? i18n.t('common.timeoutError') : i18n.t('common.networkError');
+    }
+
+    const status = error.response.status;
+    if (status >= 500) {
+      return i18n.t('common.serverError');
+    }
+    if (status === 429) {
+      return i18n.t('common.rateLimitError');
+    }
+
+    const data = error.response.data as { message?: string | string[] } | undefined;
+    const raw = Array.isArray(data?.message)
+      ? data.message.map((item) => String(item).trim()).filter(Boolean).join(', ')
+      : typeof data?.message === 'string'
+        ? data.message.trim()
+        : '';
+
+    if (raw && !TECHNICAL_MESSAGE_PATTERN.test(raw)) {
+      return raw;
+    }
+
+    if (status === 401) {
+      return i18n.t('common.sessionExpired');
     }
   }
-  return fallback;
+
+  return defaultFallback;
 }

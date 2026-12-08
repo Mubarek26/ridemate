@@ -14,7 +14,7 @@ import {
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { apiClient } from '../../api/client';
+import { apiClient, getApiErrorMessage } from '../../api/client';
 import { useMyTripsQuery, useRequestsInboxQuery } from '../../api/hooks';
 import { Avatar } from '../../components/Avatar';
 import { Button } from '../../components/Button';
@@ -33,6 +33,7 @@ export function MyTripsScreen({ navigation }: Props) {
   const { t, i18n } = useTranslation();
   const qc = useQueryClient();
   const [tab, setTab] = useState<'upcoming' | 'past' | 'requests'>('upcoming');
+  const [decisionError, setDecisionError] = useState<string | null>(null);
 
   const upcomingQuery = useMyTripsQuery('upcoming');
   const pastQuery = useMyTripsQuery('past');
@@ -43,10 +44,17 @@ export function MyTripsScreen({ navigation }: Props) {
     (requestsQuery.data?.outgoing.length ?? 0);
 
   const handleDecision = async (tripId: string, userId: string, action: 'accept' | 'reject') => {
-    await apiClient.post(`/trips/${tripId}/members/${userId}/${action}`);
-    void qc.invalidateQueries({ queryKey: ['trips'] });
-    void qc.invalidateQueries({ queryKey: ['trip', tripId] });
+    setDecisionError(null);
+    try {
+      await apiClient.post(`/trips/${tripId}/members/${userId}/${action}`);
+      void qc.invalidateQueries({ queryKey: ['trips'] });
+      void qc.invalidateQueries({ queryKey: ['trip', tripId] });
+    } catch (err) {
+      setDecisionError(getApiErrorMessage(err, t('common.errorGeneric')));
+    }
   };
+
+  const activeQuery = tab === 'upcoming' ? upcomingQuery : pastQuery;
 
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
@@ -90,6 +98,7 @@ export function MyTripsScreen({ navigation }: Props) {
             />
           }
         >
+          {decisionError ? <Text style={styles.errorText}>{decisionError}</Text> : null}
           {(requestsQuery.data?.incoming.length ?? 0) > 0 ? (
             <>
               <Text style={styles.sectionTitle}>{t('myTrips.incomingRequests')}</Text>
@@ -158,8 +167,24 @@ export function MyTripsScreen({ navigation }: Props) {
             </>
           ) : null}
 
-          {(requestsQuery.data?.incoming.length ?? 0) === 0 &&
+          {requestsQuery.isError &&
+          (requestsQuery.data?.incoming.length ?? 0) === 0 &&
           (requestsQuery.data?.outgoing.length ?? 0) === 0 ? (
+            <View style={styles.emptyCard}>
+              <Text style={styles.emptyIcon}>⚠️</Text>
+              <Text style={styles.emptyText}>
+                {getApiErrorMessage(requestsQuery.error, t('common.errorGeneric'))}
+              </Text>
+              <Button
+                title={t('common.retry')}
+                variant="outline"
+                onPress={() => void requestsQuery.refetch()}
+                style={styles.retryBtn}
+              />
+            </View>
+          ) : (requestsQuery.data?.incoming.length ?? 0) === 0 &&
+          (requestsQuery.data?.outgoing.length ?? 0) === 0 &&
+          !requestsQuery.isLoading ? (
             <View style={styles.emptyCard}>
               <Text style={styles.emptyIcon}>⇄</Text>
               <Text style={styles.emptyText}>{t('myTrips.emptyRequests')}</Text>
@@ -168,13 +193,11 @@ export function MyTripsScreen({ navigation }: Props) {
         </ScrollView>
       ) : (
         <FlatList
-          data={tab === 'upcoming' ? upcomingQuery.data ?? [] : pastQuery.data ?? []}
+          data={activeQuery.data ?? []}
           keyExtractor={(item) => item.id}
           contentContainerStyle={styles.listContent}
-          refreshing={tab === 'upcoming' ? upcomingQuery.isRefetching : pastQuery.isRefetching}
-          onRefresh={() =>
-            void (tab === 'upcoming' ? upcomingQuery.refetch() : pastQuery.refetch())
-          }
+          refreshing={activeQuery.isRefetching}
+          onRefresh={() => void activeQuery.refetch()}
           renderItem={({ item }) => (
             <TripCard
               trip={item}
@@ -182,27 +205,42 @@ export function MyTripsScreen({ navigation }: Props) {
             />
           )}
           ListEmptyComponent={
-            <View style={styles.emptyCard}>
-              <Text style={styles.emptyIcon}>{tab === 'upcoming' ? '🚕' : '✓'}</Text>
-              <Text style={styles.emptyText}>
-                {tab === 'upcoming' ? t('myTrips.emptyUpcoming') : t('myTrips.emptyPast')}
-              </Text>
-              {tab === 'upcoming' ? (
-                <View style={styles.emptyActions}>
-                  <Button
-                    title={t('home.searchButton')}
-                    onPress={() => navigation.navigate('Find')}
-                    style={styles.decisionBtn}
-                  />
-                  <Button
-                    title={t('home.postTripButton')}
-                    variant="outline"
-                    onPress={() => navigation.navigate('PostTrip')}
-                    style={styles.decisionBtn}
-                  />
-                </View>
-              ) : null}
-            </View>
+            activeQuery.isError ? (
+              <View style={styles.emptyCard}>
+                <Text style={styles.emptyIcon}>⚠️</Text>
+                <Text style={styles.emptyText}>
+                  {getApiErrorMessage(activeQuery.error, t('common.errorGeneric'))}
+                </Text>
+                <Button
+                  title={t('common.retry')}
+                  variant="outline"
+                  onPress={() => void activeQuery.refetch()}
+                  style={styles.retryBtn}
+                />
+              </View>
+            ) : !activeQuery.isLoading ? (
+              <View style={styles.emptyCard}>
+                <Text style={styles.emptyIcon}>{tab === 'upcoming' ? '🚕' : '✓'}</Text>
+                <Text style={styles.emptyText}>
+                  {tab === 'upcoming' ? t('myTrips.emptyUpcoming') : t('myTrips.emptyPast')}
+                </Text>
+                {tab === 'upcoming' ? (
+                  <View style={styles.emptyActions}>
+                    <Button
+                      title={t('home.searchButton')}
+                      onPress={() => navigation.navigate('Find')}
+                      style={styles.decisionBtn}
+                    />
+                    <Button
+                      title={t('home.postTripButton')}
+                      variant="outline"
+                      onPress={() => navigation.navigate('PostTrip')}
+                      style={styles.decisionBtn}
+                    />
+                  </View>
+                ) : null}
+              </View>
+            ) : null
           }
         />
       )}
@@ -326,5 +364,15 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
     marginTop: spacing.lg,
     width: '100%',
+  },
+  retryBtn: {
+    marginTop: spacing.md,
+  },
+  errorText: {
+    color: colors.danger,
+    fontSize: 13,
+    fontWeight: '600',
+    textAlign: 'center',
+    marginBottom: spacing.sm,
   },
 });

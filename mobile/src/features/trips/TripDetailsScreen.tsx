@@ -53,6 +53,23 @@ export function TripDetailsScreen({ route, navigation }: Props) {
     }
   };
 
+  if (tripQuery.isError && !trip) {
+    return (
+      <SafeAreaView style={styles.safe}>
+        <View style={[styles.center, styles.errorBox]}>
+          <Text style={styles.errorText}>
+            {getApiErrorMessage(tripQuery.error, t('common.errorGeneric'))}
+          </Text>
+          <Button
+            title={t('common.retry')}
+            variant="outline"
+            onPress={() => void tripQuery.refetch()}
+          />
+        </View>
+      </SafeAreaView>
+    );
+  }
+
   if (!trip) {
     return (
       <SafeAreaView style={styles.safe}>
@@ -402,6 +419,10 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  errorBox: {
+    padding: spacing.xl,
+    gap: spacing.md,
   },
   container: {
     padding: spacing.lg,

@@ -14,6 +14,7 @@ import {
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { getApiErrorMessage } from '../../api/client';
 import {
   useCommuteAlertsQuery,
   useMyTripsQuery,
@@ -460,7 +461,9 @@ export function HomeScreen({ navigation }: Props) {
           nearbyQuery.isError ? (
             <View style={styles.cardWrapper}>
               <View style={styles.emptyBox}>
-                <Text style={styles.emptyText}>{t('common.errorGeneric')}</Text>
+                <Text style={styles.emptyText}>
+                  {getApiErrorMessage(nearbyQuery.error, t('common.errorGeneric'))}
+                </Text>
                 <Button
                   title={t('common.retry')}
                   variant="outline"

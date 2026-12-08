@@ -14,6 +14,7 @@ import {
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { getApiErrorMessage } from '../../api/client';
 import {
   useCommuteAlertsQuery,
   useCreateCommuteAlertMutation,
@@ -83,6 +84,7 @@ export function FindScreen({ navigation, route }: Props) {
   const alertsQuery = useCommuteAlertsQuery();
   const createAlert = useCreateCommuteAlertMutation();
   const [alertSavedNotice, setAlertSavedNotice] = useState(false);
+  const [alertError, setAlertError] = useState<string | null>(null);
 
   const isWatchingRoute = useMemo(() => {
     if (!searchPickup || !searchDest) {
@@ -102,6 +104,7 @@ export function FindScreen({ navigation, route }: Props) {
     if (!searchPickup || !searchDest || createAlert.isPending) {
       return;
     }
+    setAlertError(null);
     try {
       await createAlert.mutateAsync({
         pickupLabel: searchPickup.label,
@@ -113,8 +116,8 @@ export function FindScreen({ navigation, route }: Props) {
         womenOnly,
       });
       setAlertSavedNotice(true);
-    } catch {
-      // Handled via mutation state
+    } catch (err) {
+      setAlertError(getApiErrorMessage(err, t('common.errorGeneric')));
     }
   };
 
@@ -268,6 +271,7 @@ export function FindScreen({ navigation, route }: Props) {
             }}
           />
         ) : null}
+        {alertError ? <Text style={styles.alertErrorText}>{alertError}</Text> : null}
       </View>
 
       {!searchParams ? (
@@ -282,6 +286,23 @@ export function FindScreen({ navigation, route }: Props) {
       ) : query.isLoading ? (
         <View style={styles.centerBox}>
           <ActivityIndicator size="large" color={colors.primary} />
+        </View>
+      ) : query.isError && results.length === 0 ? (
+        <View style={styles.centerBox}>
+          <View style={styles.emptyCard}>
+            <View style={styles.emptyIconCircle}>
+              <Text style={styles.emptyIcon}>⚠️</Text>
+            </View>
+            <Text style={styles.centerText}>
+              {getApiErrorMessage(query.error, t('common.errorGeneric'))}
+            </Text>
+            <Button
+              title={t('common.retry')}
+              variant="outline"
+              onPress={() => void query.refetch()}
+              style={styles.postBtn}
+            />
+          </View>
         </View>
       ) : viewMode === 'map' ? (
         <OsmMapView
@@ -561,6 +582,13 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontWeight: '600',
     color: colors.primaryDark,
+    textAlign: 'center',
+  },
+  alertErrorText: {
+    marginTop: spacing.sm,
+    fontSize: 12,
+    fontWeight: '600',
+    color: colors.danger,
     textAlign: 'center',
   },
   watchChipActive: {

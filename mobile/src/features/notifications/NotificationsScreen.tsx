@@ -4,8 +4,9 @@ import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { FlatList, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { apiClient } from '../../api/client';
+import { apiClient, getApiErrorMessage } from '../../api/client';
 import { useNotificationsQuery } from '../../api/hooks';
+import { Button } from '../../components/Button';
 import { RootStackParamList } from '../../navigation/types';
 import { colors, radius, spacing, touchTarget } from '../../theme';
 import { NotificationItem } from '../../types/api';
@@ -87,7 +88,20 @@ export function NotificationsScreen({ navigation }: Props) {
           );
         }}
         ListEmptyComponent={
-          !query.isLoading ? (
+          query.isError ? (
+            <View style={styles.emptyBox}>
+              <Text style={styles.emptyIcon}>⚠️</Text>
+              <Text style={styles.emptyText}>
+                {getApiErrorMessage(query.error, t('common.errorGeneric'))}
+              </Text>
+              <Button
+                title={t('common.retry')}
+                variant="outline"
+                onPress={() => void query.refetch()}
+                style={styles.retryBtn}
+              />
+            </View>
+          ) : !query.isLoading ? (
             <View style={styles.emptyBox}>
               <Text style={styles.emptyIcon}>🔔</Text>
               <Text style={styles.emptyText}>{t('notifications.empty')}</Text>
@@ -180,5 +194,9 @@ const styles = StyleSheet.create({
   emptyText: {
     color: colors.textSecondary,
     fontSize: 14,
+    textAlign: 'center',
+  },
+  retryBtn: {
+    marginTop: spacing.md,
   },
 });
