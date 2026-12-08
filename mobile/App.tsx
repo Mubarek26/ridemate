@@ -4,6 +4,7 @@ import {
   NavigationContainer,
 } from '@react-navigation/native';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import * as Notifications from 'expo-notifications';
 import { StatusBar } from 'expo-status-bar';
 import React, { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
@@ -121,6 +122,38 @@ export default function App() {
     };
   }, [accessToken]);
 
+  useEffect(() => {
+    const navigateFromPushData = (data: Record<string, unknown> | undefined) => {
+      const tripId = typeof data?.tripId === 'string' ? data.tripId : undefined;
+      const type = typeof data?.type === 'string' ? data.type : undefined;
+      if (!tripId || !navigationRef.isReady()) {
+        return;
+      }
+      if (type === 'member_removed' || type === 'request_rejected') {
+        return;
+      }
+      if (type === 'new_message') {
+        navigationRef.navigate('TripChat', { tripId });
+      } else if (type === 'rate_prompt') {
+        navigationRef.navigate('RateTrip', { tripId });
+      } else {
+        navigationRef.navigate('TripDetails', { tripId });
+      }
+    };
+
+    const subscription = Notifications.addNotificationResponseReceivedListener((response) => {
+      navigateFromPushData(response.notification.request.content.data);
+    });
+
+    void Notifications.getLastNotificationResponseAsync().then((response) => {
+      if (response) {
+        navigateFromPushData(response.notification.request.content.data);
+      }
+    });
+
+    return () => subscription.remove();
+  }, []);
+
   const handleToastPress = (item: NotificationItem) => {
     setToastNotification(null);
     if (!item.readAt) {
@@ -131,7 +164,12 @@ export default function App() {
     }
 
     const tripId = item.payload?.tripId;
-    if (tripId && navigationRef.isReady()) {
+    if (
+      tripId &&
+      item.type !== 'member_removed' &&
+      item.type !== 'request_rejected' &&
+      navigationRef.isReady()
+    ) {
       if (item.type === 'new_message') {
         navigationRef.navigate('TripChat', { tripId });
       } else if (item.type === 'rate_prompt') {

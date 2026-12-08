@@ -52,6 +52,7 @@ export function ProfileScreen({ navigation }: Props) {
     } catch {
       // Proceed with local sign-out even if offline
     }
+    qc.clear();
     await clearSession();
   };
 

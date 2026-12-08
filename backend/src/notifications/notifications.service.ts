@@ -16,7 +16,10 @@ export type NotificationType =
   | 'trip_cancelled'
   | 'departure_reminder'
   | 'rate_prompt'
-  | 'trip_match';
+  | 'trip_match'
+  | 'member_joined'
+  | 'member_left'
+  | 'member_removed';
 
 export interface NotificationPayload {
   tripId?: string;
@@ -73,6 +76,8 @@ export class NotificationsService {
     const message: ExpoPushMessage = {
       to: user.pushToken,
       sound: 'default',
+      priority: 'high',
+      channelId: 'default',
       title: payload.title,
       body: payload.body,
       data: { type, ...payload },

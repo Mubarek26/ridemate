@@ -19,7 +19,12 @@ function iconForType(type: string): string {
   if (type === 'trip_booked') return '🚕';
   if (type === 'trip_cancelled') return '✕';
   if (type === 'rate_prompt') return '★';
-  if (type === 'join_request' || type === 'request_accepted') return '⇄';
+  if (type === 'join_request' || type === 'request_accepted' || type === 'member_joined') {
+    return '🙋';
+  }
+  if (type === 'member_left' || type === 'member_removed' || type === 'request_rejected') {
+    return '👋';
+  }
   return '🔔';
 }
 
@@ -38,7 +43,7 @@ export function NotificationsScreen({ navigation }: Props) {
       }
     }
     const tripId = item.payload?.tripId;
-    if (tripId) {
+    if (tripId && item.type !== 'member_removed' && item.type !== 'request_rejected') {
       if (item.type === 'new_message') {
         navigation.navigate('TripChat', { tripId });
       } else if (item.type === 'rate_prompt') {

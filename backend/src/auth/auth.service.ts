@@ -238,6 +238,11 @@ export class AuthService {
       });
     }
 
+    await this.prisma.user.updateMany({
+      where: { id: userId, pushToken: { not: null } },
+      data: { pushToken: null },
+    });
+
     return { success: true };
   }
 

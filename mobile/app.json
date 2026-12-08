@@ -59,7 +59,8 @@
           }
         }
       ],
-      "./plugins/withArm64Only"
+      "./plugins/withArm64Only",
+      "./plugins/withApkFilename"
     ],
     "extra": {
       "eas": {

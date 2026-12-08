@@ -38,9 +38,16 @@ export class UsersService {
   }
 
   async updatePushToken(userId: string, pushToken: string): Promise<{ success: boolean }> {
-    await this.prisma.user.update({
-      where: { id: userId },
-      data: { pushToken },
+    await this.prisma.$transaction(async (tx) => {
+      // Ensure one device push token belongs only to the currently signed-in account
+      await tx.user.updateMany({
+        where: { pushToken, id: { not: userId } },
+        data: { pushToken: null },
+      });
+      await tx.user.update({
+        where: { id: userId },
+        data: { pushToken },
+      });
     });
     return { success: true };
   }

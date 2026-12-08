@@ -235,23 +235,37 @@ export class MembersService {
     });
     this.chatGateway.emitTripUpdated(tripId, 'member_accepted');
 
+    const targetName = targetMember.user.fullName ?? 'A new rider';
     await this.notifications.notifyUser(targetUserId, 'request_accepted', {
       tripId,
       title: 'Join request accepted',
-      body: `You are in! Tap to open the chat for ${trip.pickupLabel} → ${trip.destLabel}.`,
+      body: fareWasSet
+        ? `You are in! Fare shares were updated for ${trip.pickupLabel} → ${trip.destLabel}. Tap to confirm your share.`
+        : `You are in! Tap to open the chat for ${trip.pickupLabel} → ${trip.destLabel}.`,
       actorId: creatorId,
     });
 
-    if (fareWasSet) {
-      await this.notifications.notifyUsers(
-        joinedIdsAfterAccept.filter((id) => id !== creatorId),
-        'fare_updated',
-        {
+    const otherExistingMemberIds = joinedIdsAfterAccept.filter(
+      (id) => id !== creatorId && id !== targetUserId,
+    );
+    if (otherExistingMemberIds.length > 0) {
+      if (fareWasSet) {
+        await this.notifications.notifyUsers(otherExistingMemberIds, 'fare_updated', {
           tripId,
           title: 'Confirm your updated share',
-          body: 'A new rider joined, so fare shares changed. Please confirm your share.',
-        },
-      );
+          body: `${targetName} joined the trip, so fare shares changed. Please confirm your share.`,
+          actorId: targetUserId,
+          actorName: targetMember.user.fullName,
+        });
+      } else {
+        await this.notifications.notifyUsers(otherExistingMemberIds, 'member_joined', {
+          tripId,
+          title: 'New rider joined',
+          body: `${targetName} joined your shared trip (${trip.pickupLabel} → ${trip.destLabel}).`,
+          actorId: targetUserId,
+          actorName: targetMember.user.fullName,
+        });
+      }
     }
 
     return this.tripsService.getTripById(creatorId, tripId);
@@ -344,7 +358,7 @@ export class MembersService {
       });
     }
 
-    await this.detachJoinedMember(trip, targetUserId, target.user.fullName, 'removed');
+    await this.detachJoinedMember(trip, targetUserId, target.user.fullName, 'removed', creatorId);
     return this.tripsService.getTripById(creatorId, tripId);
   }
 
@@ -393,13 +407,15 @@ export class MembersService {
       });
     }
 
-    await this.detachJoinedMember(trip, userId, member.user.fullName, 'left');
+    await this.detachJoinedMember(trip, userId, member.user.fullName, 'left', userId);
     return { success: true };
   }
 
   private async detachJoinedMember(
     trip: {
       id: string;
+      pickupLabel: string;
+      destLabel: string;
       status: 'open' | 'full' | 'booked' | 'completed' | 'cancelled';
       seatsTaken: number;
       seatsTotal: number;
@@ -410,6 +426,7 @@ export class MembersService {
     departingUserId: string,
     departingName: string | null,
     reason: 'left' | 'removed',
+    actorId: string,
   ) {
     const newSeatsTaken = Math.max(1, trip.seatsTaken - 1);
     const nextStatus = nextStatusAfterSeatChange(trip.status, newSeatsTaken, trip.seatsTotal);
@@ -480,14 +497,36 @@ export class MembersService {
     });
     this.chatGateway.emitTripUpdated(trip.id, `member_${reason}`);
 
-    if (remainingJoinedIds.length > 0 && (bookerDeparted || fareRemainsActive)) {
-      await this.notifications.notifyUsers(remainingJoinedIds, 'fare_updated', {
+    if (reason === 'removed') {
+      await this.notifications.notifyUser(departingUserId, 'member_removed', {
         tripId: trip.id,
-        title: 'Trip members updated',
-        body: bookerDeparted
-          ? 'The booker left the trip. Someone else can volunteer to book.'
-          : 'A rider left, so fare shares changed. Please confirm your share.',
+        title: 'Removed from trip',
+        body: `You were removed from ${trip.pickupLabel} → ${trip.destLabel}.`,
+        actorId,
       });
+    }
+
+    const recipients = remainingJoinedIds.filter((id) => id !== actorId);
+    if (recipients.length > 0) {
+      if (bookerDeparted || fareRemainsActive) {
+        await this.notifications.notifyUsers(recipients, 'fare_updated', {
+          tripId: trip.id,
+          title: 'Trip members updated',
+          body: bookerDeparted
+            ? 'The booker left the trip. Someone else can volunteer to book.'
+            : 'A rider left, so fare shares changed. Please confirm your share.',
+          actorId: departingUserId,
+          actorName: departingName,
+        });
+      } else if (reason === 'left') {
+        await this.notifications.notifyUsers(recipients, 'member_left', {
+          tripId: trip.id,
+          title: 'Rider left trip',
+          body: `${departingName ?? 'A rider'} left ${trip.pickupLabel} → ${trip.destLabel}.`,
+          actorId: departingUserId,
+          actorName: departingName,
+        });
+      }
     }
   }
 }
