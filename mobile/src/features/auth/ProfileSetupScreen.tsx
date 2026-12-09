@@ -4,7 +4,15 @@ import * as ImagePicker from 'expo-image-picker';
 import React, { useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
-import { Platform, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import {
+  KeyboardAvoidingView,
+  Platform,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
+} from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { z } from 'zod';
 import { getApiErrorMessage } from '../../api/client';
@@ -111,7 +119,11 @@ export function ProfileSetupScreen({ isEdit = false }: { isEdit?: boolean }) {
 
   return (
     <SafeAreaView style={styles.safe}>
-      <ScrollView contentContainerStyle={styles.container}>
+      <KeyboardAvoidingView
+        style={styles.safe}
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      >
+        <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
         <Text style={styles.title}>
           {isEdit ? t('profile.editProfile') : t('auth.profileSetupTitle')}
         </Text>
@@ -165,7 +177,8 @@ export function ProfileSetupScreen({ isEdit = false }: { isEdit?: boolean }) {
           onPress={() => void handleSubmit(onSubmit)()}
           style={styles.submitBtn}
         />
-      </ScrollView>
+        </ScrollView>
+      </KeyboardAvoidingView>
     </SafeAreaView>
   );
 }

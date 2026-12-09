@@ -5,7 +5,7 @@ import { useAuthStore } from '../store/authStore';
 import { AuthTokensResponse } from '../types/api';
 
 function resolveLocalUrl(rawUrl: string): string {
-  if (Platform.OS === 'web') {
+  if (Platform.OS === 'web' || Platform.OS === 'ios') {
     return rawUrl.replace('://10.0.2.2', '://localhost');
   }
   return rawUrl;

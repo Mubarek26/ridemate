@@ -29,8 +29,14 @@
     "ios": {
       "supportsTablet": false,
       "bundleIdentifier": "com.ridemate.app",
+      "buildNumber": "1",
+      "config": {
+        "usesNonExemptEncryption": false
+      },
       "infoPlist": {
-        "NSLocationWhenInUseUsageDescription": "RideMate uses your location to match you with nearby ride-sharing trips."
+        "NSLocationWhenInUseUsageDescription": "RideMate uses your location to match you with nearby ride-sharing trips.",
+        "NSPhotoLibraryUsageDescription": "RideMate accesses your photo library so you can upload a profile photo.",
+        "ITSAppUsesNonExemptEncryption": false
       }
     },
     "plugins": [
@@ -45,6 +51,13 @@
         "expo-notifications",
         {
           "color": "#0D6E52"
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Allow RideMate to access your photos so you can set a profile picture.",
+          "cameraPermission": "Allow RideMate to use your camera to take a profile picture."
         }
       ],
       "expo-asset",
