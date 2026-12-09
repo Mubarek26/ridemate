@@ -1,6 +1,6 @@
 import React from 'react';
 import { StyleSheet, Text, TextInput, TextInputProps, View } from 'react-native';
-import { colors, radius, spacing, touchTarget } from '../theme';
+import { colors, radius, spacing, touchTarget, webNoOutlineStyle } from '../theme';
 
 interface InputProps extends TextInputProps {
   label?: string;
@@ -13,7 +13,8 @@ export function Input({ label, error, style, ...rest }: InputProps) {
       {label ? <Text style={styles.label}>{label}</Text> : null}
       <TextInput
         placeholderTextColor={colors.textMuted}
-        style={[styles.input, error ? styles.inputError : undefined, style]}
+        underlineColorAndroid="transparent"
+        style={[styles.input, webNoOutlineStyle, error ? styles.inputError : undefined, style]}
         {...rest}
       />
       {error ? <Text style={styles.error}>{error}</Text> : null}

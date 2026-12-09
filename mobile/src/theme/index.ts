@@ -1,3 +1,5 @@
+import { Platform, TextStyle } from 'react-native';
+
 export const colors = {
   primary: '#0D6E52',
   primaryDark: '#094F3B',
@@ -40,3 +42,6 @@ export const touchTarget = {
   minHeight: 44,
   minWidth: 44,
 };
+
+export const webNoOutlineStyle: TextStyle | undefined =
+  Platform.OS === 'web' ? ({ outlineStyle: 'none' } as unknown as TextStyle) : undefined;

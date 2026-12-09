@@ -24,7 +24,7 @@ import { useTripDetailsQuery, useTripMessagesQuery } from '../../api/hooks';
 import { OfflineBanner } from '../../components/OfflineBanner';
 import { RootStackParamList } from '../../navigation/types';
 import { useAuthStore } from '../../store/authStore';
-import { colors, radius, spacing, touchTarget } from '../../theme';
+import { colors, radius, spacing, touchTarget, webNoOutlineStyle } from '../../theme';
 import { ChatMessage } from '../../types/api';
 import { formatDateTime, formatEtb } from '../../utils/format';
 import {
@@ -441,7 +441,8 @@ export function TripChatScreen({ route, navigation }: Props) {
             </ScrollView>
             <View style={styles.inputBar}>
               <TextInput
-                style={styles.input}
+                underlineColorAndroid="transparent"
+                style={[styles.input, webNoOutlineStyle]}
                 placeholder={t('chat.placeholder')}
                 placeholderTextColor={colors.textMuted}
                 value={text}

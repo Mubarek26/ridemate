@@ -6,6 +6,8 @@ import {
   ActivityIndicator,
   FlatList,
   Keyboard,
+  KeyboardAvoidingView,
+  Platform,
   ScrollView,
   StyleSheet,
   Text,
@@ -21,7 +23,7 @@ import { Input } from '../../components/Input';
 import { OsmMapView } from '../../components/OsmMapView';
 import { RootStackParamList } from '../../navigation/types';
 import { useLocationDraftStore } from '../../store/locationDraftStore';
-import { colors, radius, spacing, touchTarget } from '../../theme';
+import { colors, radius, spacing, touchTarget, webNoOutlineStyle } from '../../theme';
 import { PlaceSuggestion } from '../../types/api';
 import { getSavedPlaceIconEmoji } from '../../utils/format';
 import { getRecentPlaces, saveRecentPlace } from '../../utils/offlineCache';
@@ -44,13 +46,14 @@ export function LocationPickerScreen({ route, navigation }: Props) {
   const [lng, setLng] = useState(initialLng ?? DEFAULT_LNG);
   const [label, setLabel] = useState(initialLabel ?? '');
   const [searchText, setSearchText] = useState('');
-  const [searchFocused, setSearchFocused] = useState(false);
+  const [searchFocused, setSearchFocused] = useState(true);
   const [suggestions, setSuggestions] = useState<PlaceSuggestion[]>([]);
   const [recentPlaces, setRecentPlaces] = useState<PlaceSuggestion[]>([]);
   const [searching, setSearching] = useState(false);
   const [searchError, setSearchError] = useState(false);
   const [locating, setLocating] = useState(false);
 
+  const searchInputRef = useRef<TextInput>(null);
   const cacheRef = useRef<Map<string, PlaceSuggestion[]>>(new Map());
   const abortRef = useRef<AbortController | null>(null);
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -58,6 +61,10 @@ export function LocationPickerScreen({ route, navigation }: Props) {
 
   useEffect(() => {
     void getRecentPlaces().then(setRecentPlaces);
+    const timer = setTimeout(() => {
+      searchInputRef.current?.focus();
+    }, 120);
+    return () => clearTimeout(timer);
   }, []);
 
   const mergeWithRecent = useCallback(
@@ -179,6 +186,8 @@ export function LocationPickerScreen({ route, navigation }: Props) {
   }, []);
 
   const useCurrentLocation = async () => {
+    setSearchFocused(false);
+    Keyboard.dismiss();
     setLocating(true);
     try {
       const { status } = await Location.requestForegroundPermissionsAsync();
@@ -213,22 +222,28 @@ export function LocationPickerScreen({ route, navigation }: Props) {
 
   const handleSelectSuggestion = (item: PlaceSuggestion) => {
     skipNextSearchRef.current = true;
-    setLat(item.lat);
-    setLng(item.lng);
-    setLabel(item.label);
-    setSearchText(item.name);
     setSearchFocused(false);
-    setSuggestions([]);
-    setSearchError(false);
     Keyboard.dismiss();
     void saveRecentPlace(item).then(() => getRecentPlaces().then(setRecentPlaces));
+    setPickedLocation(target, {
+      label: item.label || item.name,
+      lat: item.lat,
+      lng: item.lng,
+    });
+    navigation.goBack();
   };
 
   const handleClearSearch = () => {
     setSearchText('');
     setSearchError(false);
     setSearchFocused(true);
+    searchInputRef.current?.focus();
     void fetchSuggestions('');
+  };
+
+  const handleShowMap = () => {
+    setSearchFocused(false);
+    Keyboard.dismiss();
   };
 
   const handleConfirm = () => {
@@ -249,159 +264,180 @@ export function LocationPickerScreen({ route, navigation }: Props) {
 
   return (
     <SafeAreaView style={styles.safe} edges={['bottom']}>
-      <View style={styles.searchBar}>
-        <View style={styles.searchInputRow}>
-          <Text style={styles.searchIcon}>⌕</Text>
-          <TextInput
-            style={styles.searchInput}
-            placeholder={t('locationPicker.searchPlaceholder')}
-            placeholderTextColor={colors.textMuted}
-            value={searchText}
-            onFocus={() => setSearchFocused(true)}
-            onChangeText={(txt) => {
-              setSearchFocused(true);
-              setSearchText(txt);
-            }}
-            returnKeyType="search"
-            autoCorrect={false}
-          />
-          {searching ? (
-            <ActivityIndicator size="small" color={colors.primary} style={styles.rightIcon} />
-          ) : searchText.length > 0 ? (
-            <TouchableOpacity
-              onPress={handleClearSearch}
-              style={styles.clearBtn}
-              accessibilityRole="button"
-              accessibilityLabel="Clear search"
+      <KeyboardAvoidingView
+        style={styles.safe}
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      >
+        <View style={styles.searchBar}>
+          <View style={[styles.searchInputRow, searchFocused && styles.searchInputRowFocused]}>
+            <Text style={styles.searchIcon}>⌕</Text>
+            <TextInput
+              ref={searchInputRef}
+              autoFocus
+              underlineColorAndroid="transparent"
+              style={[styles.searchInput, webNoOutlineStyle]}
+              placeholder={initialLabel || t('locationPicker.searchPlaceholder')}
+              placeholderTextColor={colors.textMuted}
+              value={searchText}
+              onFocus={() => setSearchFocused(true)}
+              onChangeText={(txt) => {
+                setSearchFocused(true);
+                setSearchText(txt);
+              }}
+              returnKeyType="search"
+              autoCorrect={false}
+            />
+            {searching ? (
+              <ActivityIndicator size="small" color={colors.primary} style={styles.rightIcon} />
+            ) : searchText.length > 0 ? (
+              <TouchableOpacity
+                onPress={handleClearSearch}
+                style={styles.clearBtn}
+                accessibilityRole="button"
+                accessibilityLabel="Clear search"
+              >
+                <Text style={styles.clearText}>✕</Text>
+              </TouchableOpacity>
+            ) : null}
+            {searchFocused ? (
+              <TouchableOpacity
+                onPress={handleShowMap}
+                style={styles.mapToggleBtn}
+                accessibilityRole="button"
+              >
+                <Text style={styles.mapToggleText}>{t('find.mapView')}</Text>
+              </TouchableOpacity>
+            ) : null}
+          </View>
+
+          {target !== 'savedPlace' && savedPlaces.length > 0 ? (
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              keyboardShouldPersistTaps="handled"
+              contentContainerStyle={styles.savedChipsRow}
             >
-              <Text style={styles.clearText}>✕</Text>
-            </TouchableOpacity>
+              {savedPlaces.map((sp) => (
+                <TouchableOpacity
+                  key={sp.id}
+                  style={styles.savedChip}
+                  onPress={() => {
+                    Keyboard.dismiss();
+                    setPickedLocation(target, {
+                      label: sp.label,
+                      lat: sp.lat,
+                      lng: sp.lng,
+                    });
+                    navigation.goBack();
+                  }}
+                >
+                  <Text style={styles.savedChipText}>
+                    {getSavedPlaceIconEmoji(sp.icon)} {sp.name}
+                  </Text>
+                </TouchableOpacity>
+              ))}
+            </ScrollView>
+          ) : null}
+
+          {showDropdown ? (
+            <View style={styles.dropdownBox}>
+              {searchText.trim().length === 0 && suggestions.length > 0 ? (
+                <Text style={styles.dropdownHeader}>{t('locationPicker.recentPlaces')}</Text>
+              ) : null}
+
+              {suggestions.length > 0 ? (
+                <FlatList
+                  data={suggestions}
+                  keyExtractor={(item) => item.id}
+                  style={styles.suggestionsList}
+                  keyboardShouldPersistTaps="handled"
+                  renderItem={({ item }) => {
+                    const badge = getBadgeLabel(item.source);
+                    return (
+                      <TouchableOpacity
+                        style={styles.suggestionRow}
+                        onPress={() => handleSelectSuggestion(item)}
+                        accessibilityRole="button"
+                      >
+                        <View style={styles.pinCircle}>
+                          <Text style={styles.pinGlyph}>
+                            {item.source === 'recent' ? '↺' : '⌖'}
+                          </Text>
+                        </View>
+                        <View style={styles.suggestionTextCol}>
+                          <Text style={styles.suggestionName} numberOfLines={1}>
+                            {item.name}
+                          </Text>
+                          <Text style={styles.suggestionSubtitle} numberOfLines={1}>
+                            {item.subtitle}
+                          </Text>
+                        </View>
+                        {badge ? (
+                          <View style={styles.sourceBadge}>
+                            <Text style={styles.sourceBadgeText}>{badge}</Text>
+                          </View>
+                        ) : null}
+                      </TouchableOpacity>
+                    );
+                  }}
+                />
+              ) : !searching && searchError ? (
+                <View style={styles.stateBox}>
+                  <Text style={styles.errorText}>{t('locationPicker.errorMessage')}</Text>
+                  <TouchableOpacity
+                    onPress={() => void fetchSuggestions(searchText)}
+                    style={styles.retryBtn}
+                  >
+                    <Text style={styles.retryText}>{t('common.retry')}</Text>
+                  </TouchableOpacity>
+                </View>
+              ) : !searching && searchText.trim().length > 0 ? (
+                <View style={styles.stateBox}>
+                  <Text style={styles.emptyTitle}>{t('locationPicker.emptyTitle')}</Text>
+                  <Text style={styles.emptySubtitle}>{t('locationPicker.emptySubtitle')}</Text>
+                </View>
+              ) : null}
+            </View>
           ) : null}
         </View>
 
-        {showDropdown ? (
-          <View style={styles.dropdownBox}>
-            {searchText.trim().length === 0 && suggestions.length > 0 ? (
-              <Text style={styles.dropdownHeader}>{t('locationPicker.recentPlaces')}</Text>
-            ) : null}
+        <View style={styles.mapWrapper}>
+          <OsmMapView
+            centerLat={lat}
+            centerLng={lng}
+            interactivePin
+            onPinMove={(coords) => {
+              setLat(coords.lat);
+              setLng(coords.lng);
+              setSearchFocused(false);
+              Keyboard.dismiss();
+            }}
+          />
 
-            {suggestions.length > 0 ? (
-              <FlatList
-                data={suggestions}
-                keyExtractor={(item) => item.id}
-                style={styles.suggestionsList}
-                keyboardShouldPersistTaps="handled"
-                renderItem={({ item }) => {
-                  const badge = getBadgeLabel(item.source);
-                  return (
-                    <TouchableOpacity
-                      style={styles.suggestionRow}
-                      onPress={() => handleSelectSuggestion(item)}
-                      accessibilityRole="button"
-                    >
-                      <View style={styles.pinCircle}>
-                        <Text style={styles.pinGlyph}>
-                          {item.source === 'recent' ? '↺' : '⌖'}
-                        </Text>
-                      </View>
-                      <View style={styles.suggestionTextCol}>
-                        <Text style={styles.suggestionName} numberOfLines={1}>
-                          {item.name}
-                        </Text>
-                        <Text style={styles.suggestionSubtitle} numberOfLines={1}>
-                          {item.subtitle}
-                        </Text>
-                      </View>
-                      {badge ? (
-                        <View style={styles.sourceBadge}>
-                          <Text style={styles.sourceBadgeText}>{badge}</Text>
-                        </View>
-                      ) : null}
-                    </TouchableOpacity>
-                  );
-                }}
-              />
-            ) : !searching && searchError ? (
-              <View style={styles.stateBox}>
-                <Text style={styles.errorText}>{t('locationPicker.errorMessage')}</Text>
-                <TouchableOpacity
-                  onPress={() => void fetchSuggestions(searchText)}
-                  style={styles.retryBtn}
-                >
-                  <Text style={styles.retryText}>{t('common.retry')}</Text>
-                </TouchableOpacity>
-              </View>
-            ) : !searching && searchText.trim().length > 0 ? (
-              <View style={styles.stateBox}>
-                <Text style={styles.emptyTitle}>{t('locationPicker.emptyTitle')}</Text>
-                <Text style={styles.emptySubtitle}>{t('locationPicker.emptySubtitle')}</Text>
-              </View>
-            ) : null}
+          <TouchableOpacity
+            onPress={() => void useCurrentLocation()}
+            style={styles.locateButton}
+            disabled={locating}
+          >
+            <Text style={styles.locateText}>
+              {locating ? t('common.loading') : t('locationPicker.useCurrentLocation')}
+            </Text>
+          </TouchableOpacity>
+        </View>
+
+        {!searchFocused ? (
+          <View style={styles.bottomSheet}>
+            <Text style={styles.hint}>{t('locationPicker.tapMapHint')}</Text>
+            <Input
+              label={t('locationPicker.manualLabel')}
+              placeholder={t('locationPicker.manualLabelPlaceholder')}
+              value={label}
+              onChangeText={setLabel}
+            />
+            <Button title={t('locationPicker.confirmLocation')} onPress={handleConfirm} />
           </View>
         ) : null}
-
-        {target !== 'savedPlace' && savedPlaces.length > 0 && !showDropdown ? (
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            contentContainerStyle={styles.savedChipsRow}
-          >
-            {savedPlaces.map((sp) => (
-              <TouchableOpacity
-                key={sp.id}
-                style={styles.savedChip}
-                onPress={() => {
-                  skipNextSearchRef.current = true;
-                  setLat(sp.lat);
-                  setLng(sp.lng);
-                  setLabel(sp.label);
-                  setSearchText(sp.name);
-                  setSearchFocused(false);
-                  Keyboard.dismiss();
-                }}
-              >
-                <Text style={styles.savedChipText}>
-                  {getSavedPlaceIconEmoji(sp.icon)} {sp.name}
-                </Text>
-              </TouchableOpacity>
-            ))}
-          </ScrollView>
-        ) : null}
-      </View>
-
-      <View style={styles.mapWrapper}>
-        <OsmMapView
-          centerLat={lat}
-          centerLng={lng}
-          interactivePin
-          onPinMove={(coords) => {
-            setLat(coords.lat);
-            setLng(coords.lng);
-            setSearchFocused(false);
-          }}
-        />
-
-        <TouchableOpacity
-          onPress={() => void useCurrentLocation()}
-          style={styles.locateButton}
-          disabled={locating}
-        >
-          <Text style={styles.locateText}>
-            {locating ? t('common.loading') : t('locationPicker.useCurrentLocation')}
-          </Text>
-        </TouchableOpacity>
-      </View>
-
-      <View style={styles.bottomSheet}>
-        <Text style={styles.hint}>{t('locationPicker.tapMapHint')}</Text>
-        <Input
-          label={t('locationPicker.manualLabel')}
-          placeholder={t('locationPicker.manualLabelPlaceholder')}
-          value={label}
-          onChangeText={setLabel}
-        />
-        <Button title={t('locationPicker.confirmLocation')} onPress={handleConfirm} />
-      </View>
+      </KeyboardAvoidingView>
     </SafeAreaView>
   );
 }
@@ -423,9 +459,17 @@ const styles = StyleSheet.create({
     minHeight: touchTarget.minHeight + 4,
     backgroundColor: colors.surface,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: colors.surfaceMuted,
     borderRadius: radius.md,
     paddingHorizontal: spacing.md,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.04,
+    shadowRadius: 4,
+    elevation: 1,
+  },
+  searchInputRowFocused: {
+    borderColor: colors.primary,
   },
   searchIcon: {
     fontSize: 18,
@@ -446,6 +490,20 @@ const styles = StyleSheet.create({
     minHeight: touchTarget.minHeight,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  mapToggleBtn: {
+    marginLeft: spacing.xs,
+    paddingHorizontal: spacing.md,
+    minHeight: 34,
+    borderRadius: radius.full,
+    backgroundColor: colors.primaryLight,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  mapToggleText: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: colors.primaryDark,
   },
   savedChipsRow: {
     gap: spacing.xs,
@@ -487,7 +545,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.background,
   },
   suggestionsList: {
-    maxHeight: 240,
+    maxHeight: 300,
   },
   suggestionRow: {
     flexDirection: 'row',
