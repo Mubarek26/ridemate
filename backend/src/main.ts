@@ -15,7 +15,7 @@ async function bootstrap(): Promise<void> {
 
   app.set('trust proxy', 1);
   app.enableShutdownHooks();
-  app.setGlobalPrefix('api/v1');
+  app.setGlobalPrefix('api/v1', { exclude: ['privacy'] });
   app.enableCors({
     origin: corsOrigin === '*' ? true : corsOrigin.split(',').map((s) => s.trim()),
     credentials: true,

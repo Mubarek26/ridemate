@@ -11,6 +11,7 @@ import { HttpExceptionFilter } from './common/filters/http-exception.filter';
 import { AppLogger } from './common/logger/app-logger.service';
 import { FareModule } from './fare/fare.module';
 import { HealthController } from './health.controller';
+import { PrivacyController } from './privacy.controller';
 import { MembersModule } from './members/members.module';
 import { NotificationsModule } from './notifications/notifications.module';
 import { PrismaModule } from './prisma/prisma.module';
@@ -39,7 +40,7 @@ import { UsersModule } from './users/users.module';
     CommuteModule,
     AdminModule,
   ],
-  controllers: [HealthController],
+  controllers: [HealthController, PrivacyController],
   providers: [
     AppLogger,
     {
