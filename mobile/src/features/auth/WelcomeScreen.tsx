@@ -1,9 +1,20 @@
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
-import React from 'react';
+import { StatusBar } from 'expo-status-bar';
+import React, { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import {
+  Image,
+  NativeScrollEvent,
+  NativeSyntheticEvent,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  useWindowDimensions,
+  View,
+} from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Button } from '../../components/Button';
+import splashLogo from '../../../assets/splash-icon.png';
 import { AuthStackParamList } from '../../navigation/types';
 import { useAuthStore } from '../../store/authStore';
 import { colors, radius, spacing, touchTarget } from '../../theme';
@@ -13,190 +24,339 @@ type Props = NativeStackScreenProps<AuthStackParamList, 'Welcome'>;
 export function WelcomeScreen({ navigation }: Props) {
   const { t, i18n } = useTranslation();
   const setLanguage = useAuthStore((s) => s.setLanguage);
+  const { width } = useWindowDimensions();
+  const scrollRef = useRef<ScrollView>(null);
+  const [activeSlide, setActiveSlide] = useState(0);
+
+  const slides = [
+    {
+      title: t('auth.welcomeTitle'),
+      subtitle: t('auth.welcomeSubtitle'),
+    },
+    {
+      title: t('auth.slide2Title'),
+      subtitle: t('auth.slide2Subtitle'),
+    },
+    {
+      title: t('auth.slide3Title'),
+      subtitle: t('auth.slide3Subtitle'),
+    },
+  ];
+
+  const handleScrollEnd = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
+    const pageIndex = Math.round(e.nativeEvent.contentOffset.x / Math.max(width, 1));
+    setActiveSlide(Math.max(0, Math.min(slides.length - 1, pageIndex)));
+  };
+
+  const goToSlide = (index: number) => {
+    setActiveSlide(index);
+    scrollRef.current?.scrollTo({ x: index * width, animated: true });
+  };
+
+  const toggleLanguage = () => {
+    const nextLang = i18n.language === 'am' ? 'en' : 'am';
+    void setLanguage(nextLang);
+  };
 
   return (
-    <SafeAreaView style={styles.safe}>
-      <View style={styles.container}>
-        <View style={styles.topBar}>
-          <View style={styles.brandMini}>
-            <View style={styles.miniDot} />
-            <Text style={styles.brandMiniText}>{t('common.appName')}</Text>
+    <View style={styles.root}>
+      <StatusBar style="light" />
+
+      {/* Top Solid Brand Hero Section */}
+      <SafeAreaView edges={['top']} style={styles.heroSafe}>
+        <View style={styles.heroBgCircleRight} />
+        <View style={styles.heroBgBandLeft} />
+
+        <View style={styles.topBrandWrap}>
+          <Image source={splashLogo} style={styles.topBrandLogo} resizeMode="contain" />
+        </View>
+
+        <View style={styles.illustrationStage}>
+          <View style={styles.centerBackdrop}>
+            <Image source={splashLogo} style={styles.centerLogo} resizeMode="contain" />
           </View>
-          <View style={styles.langRow}>
-            {(['en', 'am'] as const).map((lang) => (
+
+          <View
+            style={[
+              styles.floatingBadge,
+              styles.badgeTopLeft,
+              activeSlide === 2 && styles.badgeFocused,
+            ]}
+          >
+            <Text style={styles.badgeAccentIcon}>⇄</Text>
+          </View>
+
+          <View
+            style={[
+              styles.floatingBadge,
+              styles.badgeBottomLeft,
+              activeSlide === 0 && styles.badgeFocused,
+            ]}
+          >
+            <Text style={styles.badgeLightIcon}>⌖</Text>
+          </View>
+
+          <View
+            style={[
+              styles.floatingBadge,
+              styles.badgeMidRight,
+              activeSlide === 1 && styles.badgeFocused,
+            ]}
+          >
+            <Text style={styles.badgeLightIcon}>💬</Text>
+          </View>
+        </View>
+      </SafeAreaView>
+
+      {/* Bottom Clean White Onboarding Section */}
+      <SafeAreaView edges={['bottom']} style={styles.bottomSafe}>
+        <View style={styles.dotsRow}>
+          {slides.map((slide, idx) => {
+            const active = idx === activeSlide;
+            return (
               <TouchableOpacity
-                key={lang}
-                onPress={() => void setLanguage(lang)}
-                style={[styles.langChip, i18n.language === lang && styles.langChipActive]}
+                key={slide.title}
+                onPress={() => goToSlide(idx)}
+                hitSlop={{ top: 10, bottom: 10, left: 6, right: 6 }}
+                accessibilityRole="button"
+                accessibilityLabel={`Slide ${idx + 1}`}
               >
-                <Text
-                  style={[
-                    styles.langChipText,
-                    i18n.language === lang && styles.langChipTextActive,
-                  ]}
-                >
-                  {lang === 'en' ? 'EN' : 'አማ'}
-                </Text>
+                <View style={[styles.dot, active ? styles.dotActive : styles.dotInactive]} />
               </TouchableOpacity>
-            ))}
-          </View>
+            );
+          })}
         </View>
 
-        <View style={styles.hero}>
-          <View style={styles.logoBadge}>
-            <Text style={styles.logoText}>RM</Text>
-          </View>
-          <Text style={styles.title}>{t('auth.welcomeTitle')}</Text>
-          <Text style={styles.subtitle}>{t('auth.welcomeSubtitle')}</Text>
+        <ScrollView
+          ref={scrollRef}
+          horizontal
+          pagingEnabled
+          showsHorizontalScrollIndicator={false}
+          onMomentumScrollEnd={handleScrollEnd}
+          style={styles.pager}
+          contentContainerStyle={styles.pagerContent}
+        >
+          {slides.map((slide) => (
+            <View key={slide.title} style={[styles.slidePage, { width }]}>
+              <Text style={styles.title}>{slide.title}</Text>
+              <Text style={styles.subtitle}>{slide.subtitle}</Text>
+            </View>
+          ))}
+        </ScrollView>
 
-          <View style={styles.featureCard}>
-            {[
-              { icon: '⌖', text: t('auth.feature1') },
-              { icon: '💬', text: t('auth.feature2') },
-              { icon: '⇄', text: t('auth.feature3') },
-            ].map((feat) => (
-              <View key={feat.text} style={styles.featureRow}>
-                <View style={styles.featureIconBox}>
-                  <Text style={styles.featureIcon}>{feat.icon}</Text>
-                </View>
-                <Text style={styles.featureText}>{feat.text}</Text>
-              </View>
-            ))}
-          </View>
+        <View style={styles.ctaArea}>
+          <TouchableOpacity
+            onPress={() => navigation.navigate('PhoneEntry')}
+            activeOpacity={0.85}
+            style={styles.pillButton}
+            accessibilityRole="button"
+          >
+            <Text style={styles.pillButtonText}>{t('auth.getStarted')}</Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            onPress={toggleLanguage}
+            style={styles.secondaryLinkBtn}
+            accessibilityRole="button"
+          >
+            <Text style={styles.secondaryLinkText}>
+              {i18n.language === 'am'
+                ? t('auth.switchToEnglish')
+                : t('auth.switchToAmharic')}
+            </Text>
+          </TouchableOpacity>
         </View>
-
-        <Button title={t('auth.getStarted')} onPress={() => navigation.navigate('PhoneEntry')} />
-      </View>
-    </SafeAreaView>
+      </SafeAreaView>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  safe: {
+  root: {
     flex: 1,
-    backgroundColor: colors.background,
+    backgroundColor: colors.white,
   },
-  container: {
-    flex: 1,
-    padding: spacing.xl,
-    justifyContent: 'space-between',
-  },
-  topBar: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-  },
-  brandMini: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.xs,
-  },
-  miniDot: {
-    width: 10,
-    height: 10,
-    borderRadius: 5,
+  heroSafe: {
+    height: '47%',
     backgroundColor: colors.primary,
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingBottom: spacing.xl,
+    overflow: 'hidden',
+    position: 'relative',
   },
-  brandMiniText: {
-    fontSize: 16,
+  heroBgCircleRight: {
+    position: 'absolute',
+    right: -44,
+    top: '22%',
+    width: 150,
+    height: 150,
+    borderRadius: 75,
+    backgroundColor: 'rgba(255, 255, 255, 0.08)',
+  },
+  heroBgBandLeft: {
+    position: 'absolute',
+    left: -30,
+    bottom: 24,
+    width: 170,
+    height: 92,
+    borderRadius: 46,
+    backgroundColor: colors.primaryDark,
+    opacity: 0.45,
+  },
+  topBrandWrap: {
+    paddingTop: spacing.sm,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  topBrandLogo: {
+    width: 30,
+    height: 30,
+    tintColor: colors.accent,
+  },
+  illustrationStage: {
+    width: 214,
+    height: 186,
+    alignItems: 'center',
+    justifyContent: 'center',
+    position: 'relative',
+  },
+  centerBackdrop: {
+    width: 164,
+    height: 164,
+    borderRadius: 82,
+    backgroundColor: 'rgba(230, 244, 239, 0.24)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  centerLogo: {
+    width: 112,
+    height: 112,
+  },
+  floatingBadge: {
+    position: 'absolute',
+    width: 46,
+    height: 46,
+    borderRadius: 23,
+    alignItems: 'center',
+    justifyContent: 'center',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.14,
+    shadowRadius: 6,
+    elevation: 4,
+  },
+  badgeTopLeft: {
+    top: 4,
+    left: 6,
+    backgroundColor: colors.accent,
+  },
+  badgeBottomLeft: {
+    bottom: 6,
+    left: 2,
+    backgroundColor: colors.primaryLight,
+  },
+  badgeMidRight: {
+    top: 56,
+    right: 0,
+    backgroundColor: colors.primaryLight,
+  },
+  badgeFocused: {
+    borderWidth: 2,
+    borderColor: colors.white,
+    transform: [{ scale: 1.06 }],
+  },
+  badgeAccentIcon: {
+    fontSize: 20,
+    fontWeight: '800',
+    color: colors.white,
+  },
+  badgeLightIcon: {
+    fontSize: 19,
     fontWeight: '800',
     color: colors.primaryDark,
   },
-  langRow: {
+  bottomSafe: {
+    flex: 1,
+    backgroundColor: colors.white,
+    justifyContent: 'space-between',
+    paddingTop: spacing.lg,
+    paddingBottom: spacing.md,
+  },
+  dotsRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.xs,
-  },
-  langChip: {
-    minHeight: touchTarget.minHeight - 4,
-    minWidth: touchTarget.minWidth,
-    paddingHorizontal: spacing.md,
-    borderRadius: radius.full,
-    borderWidth: 1,
-    borderColor: colors.border,
     justifyContent: 'center',
-    alignItems: 'center',
-    backgroundColor: colors.surface,
+    gap: 8,
+    marginBottom: spacing.md,
   },
-  langChipActive: {
+  dot: {
+    height: 7,
+    borderRadius: 4,
+  },
+  dotActive: {
+    width: 10,
     backgroundColor: colors.primary,
-    borderColor: colors.primary,
   },
-  langChipText: {
-    fontSize: 13,
-    fontWeight: '700',
-    color: colors.text,
+  dotInactive: {
+    width: 7,
+    backgroundColor: colors.text,
+    opacity: 0.75,
   },
-  langChipTextActive: {
-    color: colors.white,
+  pager: {
+    flexGrow: 0,
   },
-  hero: {
+  pagerContent: {
     alignItems: 'center',
   },
-  logoBadge: {
-    width: 82,
-    height: 82,
-    borderRadius: 24,
-    backgroundColor: colors.primary,
+  slidePage: {
+    paddingHorizontal: spacing.xl + spacing.sm,
     alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: spacing.lg,
-    shadowColor: colors.primaryDark,
-    shadowOffset: { width: 0, height: 6 },
-    shadowOpacity: 0.2,
-    shadowRadius: 12,
-    elevation: 5,
-  },
-  logoText: {
-    fontSize: 30,
-    fontWeight: '800',
-    color: colors.white,
   },
   title: {
-    fontSize: 25,
+    fontSize: 23,
     fontWeight: '800',
     color: colors.text,
     textAlign: 'center',
-    marginBottom: spacing.sm,
+    marginBottom: spacing.md,
   },
   subtitle: {
     fontSize: 15,
     lineHeight: 22,
     color: colors.textSecondary,
     textAlign: 'center',
-    marginBottom: spacing.xl,
+    maxWidth: 330,
   },
-  featureCard: {
-    width: '100%',
-    backgroundColor: colors.surface,
-    borderRadius: radius.lg,
-    padding: spacing.lg,
-    borderWidth: 1,
-    borderColor: colors.border,
-    gap: spacing.md,
-  },
-  featureRow: {
-    flexDirection: 'row',
+  ctaArea: {
     alignItems: 'center',
-    gap: spacing.md,
+    paddingHorizontal: spacing.xl,
+    paddingBottom: spacing.sm,
   },
-  featureIconBox: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    backgroundColor: colors.primaryLight,
+  pillButton: {
+    minHeight: touchTarget.minHeight + 2,
+    minWidth: 168,
+    paddingHorizontal: spacing.xl + spacing.sm,
+    borderRadius: radius.full,
+    backgroundColor: colors.primary,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: spacing.sm,
+  },
+  pillButtonText: {
+    fontSize: 16,
+    fontWeight: '700',
+    color: colors.white,
+  },
+  secondaryLinkBtn: {
+    minHeight: touchTarget.minHeight,
+    paddingHorizontal: spacing.md,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  featureIcon: {
-    fontSize: 16,
-    color: colors.primaryDark,
-    fontWeight: '700',
-  },
-  featureText: {
-    flex: 1,
+  secondaryLinkText: {
     fontSize: 14,
-    fontWeight: '500',
+    fontWeight: '600',
     color: colors.text,
+    textDecorationLine: 'underline',
   },
 });
