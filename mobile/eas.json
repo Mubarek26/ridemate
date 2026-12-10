@@ -50,6 +50,13 @@
         "EXPO_PUBLIC_OSM_TILE_URL": "https://tile.openstreetmap.org/{z}/{x}/{y}.png",
         "EXPO_PUBLIC_REQUIRE_OTP": "false"
       }
+    },
+    "playstore": {
+      "extends": "production",
+      "distribution": "store",
+      "android": {
+        "buildType": "app-bundle"
+      }
     }
   }
 }
