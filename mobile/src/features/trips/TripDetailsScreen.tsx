@@ -29,6 +29,28 @@ import { formatDateTime, formatEtb } from '../../utils/format';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'TripDetails'>;
 
+function formatShortDate(iso: string, locale: string): string {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) {
+    return iso;
+  }
+  return date.toLocaleDateString(locale === 'am' ? 'am-ET' : 'en-US', {
+    month: 'short',
+    day: 'numeric',
+  });
+}
+
+function formatShortTime(iso: string, locale: string): string {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) {
+    return '';
+  }
+  return date.toLocaleTimeString(locale === 'am' ? 'am-ET' : 'en-US', {
+    hour: 'numeric',
+    minute: '2-digit',
+  });
+}
+
 export function TripDetailsScreen({ route, navigation }: Props) {
   const { tripId } = route.params;
   const { t, i18n } = useTranslation();
@@ -53,9 +75,27 @@ export function TripDetailsScreen({ route, navigation }: Props) {
     }
   };
 
+  const renderTopBar = (statusNode?: React.ReactNode) => (
+    <View style={styles.topBar}>
+      <View style={styles.topBarLeft}>
+        <TouchableOpacity
+          onPress={() => navigation.goBack()}
+          style={styles.backBtn}
+          accessibilityRole="button"
+          accessibilityLabel={t('common.back')}
+        >
+          <Text style={styles.backIcon}>←</Text>
+        </TouchableOpacity>
+        <Text style={styles.topBarTitle}>{t('tripDetails.title')}</Text>
+      </View>
+      {statusNode}
+    </View>
+  );
+
   if (tripQuery.isError && !trip) {
     return (
-      <SafeAreaView style={styles.safe}>
+      <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
+        {renderTopBar()}
         <View style={[styles.center, styles.errorBox]}>
           <Text style={styles.errorText}>
             {getApiErrorMessage(tripQuery.error, t('common.errorGeneric'))}
@@ -72,7 +112,8 @@ export function TripDetailsScreen({ route, navigation }: Props) {
 
   if (!trip) {
     return (
-      <SafeAreaView style={styles.safe}>
+      <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
+        {renderTopBar()}
         <View style={styles.center}>
           <ActivityIndicator size="large" color={colors.primary} />
         </View>
@@ -84,6 +125,8 @@ export function TripDetailsScreen({ route, navigation }: Props) {
   const pendingMembers = trip.members.filter((m) => m.status === 'requested');
   const myMember = joinedMembers.find((m) => m.userId === me?.id);
   const vehicleParts = [trip.rideApp, trip.carModel, trip.plateNumber].filter(Boolean);
+  const seatsLeft = Math.max(0, trip.seatsTotal - trip.seatsTaken);
+  const seatDots = Array.from({ length: Math.max(1, trip.seatsTotal) });
 
   const handleShareTrip = async () => {
     const carInfo =
@@ -101,9 +144,58 @@ export function TripDetailsScreen({ route, navigation }: Props) {
     }
   };
 
+  const statusPill = (
+    <View
+      style={[
+        styles.statusBadge,
+        trip.status === 'cancelled' && styles.statusCancelled,
+        trip.status === 'booked' && styles.statusBooked,
+      ]}
+    >
+      <View
+        style={[
+          styles.statusDot,
+          trip.status === 'cancelled' && styles.statusDotCancelled,
+          trip.status === 'booked' && styles.statusDotBooked,
+        ]}
+      />
+      <Text
+        style={[
+          styles.statusText,
+          trip.status === 'cancelled' && styles.statusCancelledText,
+          trip.status === 'booked' && styles.statusBookedText,
+        ]}
+      >
+        {t(`tripDetails.status.${trip.status}`)}
+      </Text>
+    </View>
+  );
+
+  const canEditTrip = isCreator && (trip.status === 'open' || trip.status === 'full');
+  const canRateTrip = isJoined && trip.status === 'completed';
+  const canCancelTrip =
+    isCreator &&
+    (trip.status === 'open' || trip.status === 'full' || trip.status === 'booked');
+  const canLeaveTrip =
+    !isCreator &&
+    (isJoined || isRequested) &&
+    trip.status !== 'completed' &&
+    trip.status !== 'cancelled';
+  const hasActions =
+    (!isCreator && !isJoined && !isRequested && trip.status === 'open') ||
+    isRequested ||
+    isJoined ||
+    canEditTrip ||
+    canRateTrip ||
+    canCancelTrip ||
+    canLeaveTrip;
+
   return (
-    <SafeAreaView style={styles.safe} edges={['bottom']}>
+    <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
+      {renderTopBar(statusPill)}
+
       <ScrollView
+        style={styles.scroll}
         contentContainerStyle={styles.container}
         refreshControl={
           <RefreshControl
@@ -112,31 +204,33 @@ export function TripDetailsScreen({ route, navigation }: Props) {
           />
         }
       >
-        <View style={styles.heroCard}>
-          <View style={styles.badgeRow}>
-            <View
-              style={[
-                styles.statusBadge,
-                trip.status === 'cancelled' && styles.statusCancelled,
-                trip.status === 'booked' && styles.statusBooked,
-              ]}
-            >
-              <Text
-                style={[
-                  styles.statusText,
-                  trip.status === 'cancelled' && styles.statusCancelledText,
-                ]}
-              >
-                {t(`tripDetails.status.${trip.status}`)}
-              </Text>
+        {/* Departure Date/Time + Seat Dots Header */}
+        <View style={styles.scheduleHeader}>
+          <View>
+            <Text style={styles.dateLabel}>{formatShortDate(trip.departAt, i18n.language)}</Text>
+            <Text style={styles.timeTitle}>{formatShortTime(trip.departAt, i18n.language)}</Text>
+          </View>
+
+          <View style={styles.seatsRight}>
+            <View style={styles.seatDotsRow}>
+              {seatDots.map((_, idx) => (
+                <View
+                  key={idx}
+                  style={[
+                    styles.seatDot,
+                    idx < trip.seatsTaken ? styles.seatDotFilled : styles.seatDotEmpty,
+                  ]}
+                />
+              ))}
             </View>
             <Text style={styles.seatText}>
               {t('common.seatsCount', { taken: trip.seatsTaken, total: trip.seatsTotal })}
             </Text>
           </View>
+        </View>
 
-          <Text style={styles.timeText}>{formatDateTime(trip.departAt, i18n.language)}</Text>
-
+        {/* Route Card */}
+        <View style={styles.card}>
           <View style={styles.routeBlock}>
             <View style={styles.routeRail}>
               <View style={[styles.dot, styles.dotPickup]} />
@@ -144,8 +238,14 @@ export function TripDetailsScreen({ route, navigation }: Props) {
               <View style={[styles.dot, styles.dotDest]} />
             </View>
             <View style={styles.routeLabels}>
-              <Text style={styles.placeTitle}>{trip.pickupLabel}</Text>
-              <Text style={styles.placeTitle}>{trip.destLabel}</Text>
+              <View style={styles.routeStop}>
+                <Text style={styles.stopFieldLabel}>{t('tripDetails.pickupLabel')}</Text>
+                <Text style={styles.placeTitle}>{trip.pickupLabel}</Text>
+              </View>
+              <View style={styles.routeStop}>
+                <Text style={styles.stopFieldLabel}>{t('tripDetails.dropoffLabel')}</Text>
+                <Text style={styles.placeTitle}>{trip.destLabel}</Text>
+              </View>
             </View>
           </View>
 
@@ -179,15 +279,22 @@ export function TripDetailsScreen({ route, navigation }: Props) {
           ) : null}
         </View>
 
+        {/* Riders Card */}
         <View style={styles.card}>
-          <Text style={styles.sectionTitle}>
-            {t('tripDetails.membersTitle', { count: joinedMembers.length })}
-          </Text>
+          <View style={styles.cardHeaderRow}>
+            <Text style={styles.cardSectionTitle}>
+              {t('tripDetails.membersTitle', { count: joinedMembers.length })}
+            </Text>
+            <Text style={styles.seatsOpenText}>
+              {t('common.seatsLeft', { count: seatsLeft })}
+            </Text>
+          </View>
 
-          {joinedMembers.map((member) => {
+          {joinedMembers.map((member, index) => {
             const isBooker = trip.bookerId === member.userId;
+            const isLast = index === joinedMembers.length - 1;
             return (
-              <View key={member.id} style={styles.memberRow}>
+              <View key={member.id} style={[styles.memberRow, isLast && styles.memberRowLast]}>
                 <TouchableOpacity
                   style={styles.memberLeft}
                   onPress={() =>
@@ -221,11 +328,10 @@ export function TripDetailsScreen({ route, navigation }: Props) {
                         {formatEtb(member.shareEtb ?? 0)} ·{' '}
                         {member.shareConfirmed ? t('tripDetails.confirmed') : t('tripDetails.notConfirmed')}
                         {trip.status === 'booked' || trip.status === 'completed'
-                          ? ` · ${
-                              member.paymentStatus === 'paid'
-                                ? t('tripDetails.paid')
-                                : t('tripDetails.unpaid')
-                            }`
+                          ? ` · ${member.paymentStatus === 'paid'
+                            ? t('tripDetails.paid')
+                            : t('tripDetails.unpaid')
+                          }`
                           : ''}
                       </Text>
                     ) : null}
@@ -292,7 +398,23 @@ export function TripDetailsScreen({ route, navigation }: Props) {
 
         {actionError ? <Text style={styles.errorText}>{actionError}</Text> : null}
 
-        <View style={styles.actionsCol}>
+        {(matchesQuery.data ?? []).length > 0 ? (
+          <View style={styles.matchesSection}>
+            <Text style={styles.sectionTitle}>{t('tripDetails.suggestedMatches')}</Text>
+            {(matchesQuery.data ?? []).slice(0, 3).map((m) => (
+              <TripCard
+                key={m.id}
+                trip={m}
+                onPress={() => navigation.push('TripDetails', { tripId: m.id })}
+              />
+            ))}
+          </View>
+        ) : null}
+      </ScrollView>
+
+      {/* Pinned Bottom Action Footer */}
+      {hasActions ? (
+        <View style={styles.bottomActionsDock}>
           {!isCreator && !isJoined && !isRequested && trip.status === 'open' ? (
             <Button
               title={t('tripDetails.requestJoin')}
@@ -308,50 +430,79 @@ export function TripDetailsScreen({ route, navigation }: Props) {
           ) : null}
 
           {isJoined ? (
-            <>
-              <View style={styles.primaryPair}>
-                <Button
-                  title={t('tripDetails.openChat')}
-                  onPress={() => navigation.navigate('TripChat', { tripId })}
-                  style={styles.decisionBtn}
-                />
-                <Button
-                  title={t('tripDetails.fareSplit')}
-                  variant="secondary"
-                  onPress={() => navigation.navigate('FareSplit', { tripId })}
-                  style={styles.decisionBtn}
-                />
-              </View>
-              <Button
-                title={`↗ ${t('tripDetails.shareTrip')}`}
-                variant="outline"
-                onPress={() => void handleShareTrip()}
-              />
-            </>
+            <View style={styles.primaryPair}>
+              <TouchableOpacity
+                style={styles.primaryActionBtn}
+                onPress={() => navigation.navigate('TripChat', { tripId })}
+                activeOpacity={0.85}
+                accessibilityRole="button"
+              >
+                <Text style={styles.primaryActionText} numberOfLines={1}>
+                  💬  {t('tripDetails.openChat')}
+                </Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                style={styles.secondaryActionBtn}
+                onPress={() => navigation.navigate('FareSplit', { tripId })}
+                activeOpacity={0.85}
+                accessibilityRole="button"
+              >
+                <Text style={styles.secondaryActionText} numberOfLines={1}>
+                  💵  {t('tripDetails.fareSplit')}
+                </Text>
+              </TouchableOpacity>
+            </View>
           ) : null}
 
-          {isCreator && (trip.status === 'open' || trip.status === 'full') ? (
-            <Button
-              title={t('tripDetails.editTrip')}
-              variant="outline"
-              onPress={() => navigation.navigate('EditTrip', { tripId })}
-            />
+          {isJoined || canEditTrip || canRateTrip ? (
+            <View style={styles.outlinePair}>
+              {isJoined ? (
+                <TouchableOpacity
+                  style={styles.outlineActionBtn}
+                  onPress={() => void handleShareTrip()}
+                  activeOpacity={0.8}
+                  accessibilityRole="button"
+                >
+                  <Text style={styles.outlineActionText} numberOfLines={1}>
+                    ↗  {t('tripDetails.shareTrip')}
+                  </Text>
+                </TouchableOpacity>
+              ) : null}
+
+              {canEditTrip ? (
+                <TouchableOpacity
+                  style={styles.outlineActionBtn}
+                  onPress={() => navigation.navigate('EditTrip', { tripId })}
+                  activeOpacity={0.8}
+                  accessibilityRole="button"
+                >
+                  <Text style={styles.outlineActionText} numberOfLines={1}>
+                    ✎  {t('tripDetails.editTrip')}
+                  </Text>
+                </TouchableOpacity>
+              ) : null}
+
+              {canRateTrip ? (
+                <TouchableOpacity
+                  style={styles.outlineActionBtn}
+                  onPress={() => navigation.navigate('RateTrip', { tripId })}
+                  activeOpacity={0.8}
+                  accessibilityRole="button"
+                >
+                  <Text style={styles.outlineActionText} numberOfLines={1}>
+                    ★  {t('tripDetails.rateTrip')}
+                  </Text>
+                </TouchableOpacity>
+              ) : null}
+            </View>
           ) : null}
 
-          {isJoined && trip.status === 'completed' ? (
-            <Button
-              title={t('tripDetails.rateTrip')}
-              variant="outline"
-              onPress={() => navigation.navigate('RateTrip', { tripId })}
-            />
-          ) : null}
-
-          {isCreator &&
-          (trip.status === 'open' || trip.status === 'full' || trip.status === 'booked') ? (
-            <Button
-              title={t('tripDetails.cancelTrip')}
-              variant="danger"
-              loading={actions.cancelTrip.isPending}
+          {canCancelTrip ? (
+            <TouchableOpacity
+              style={styles.dangerSoftBtn}
+              disabled={actions.cancelTrip.isPending}
+              activeOpacity={0.8}
+              accessibilityRole="button"
               onPress={() =>
                 confirmAction({
                   title: t('tripDetails.cancelTrip'),
@@ -362,17 +513,21 @@ export function TripDetailsScreen({ route, navigation }: Props) {
                   onConfirm: () => void runAction(() => actions.cancelTrip.mutateAsync()),
                 })
               }
-            />
+            >
+              {actions.cancelTrip.isPending ? (
+                <ActivityIndicator size="small" color={colors.danger} />
+              ) : (
+                <Text style={styles.dangerSoftText}>{t('tripDetails.cancelTrip')}</Text>
+              )}
+            </TouchableOpacity>
           ) : null}
 
-          {!isCreator &&
-          (isJoined || isRequested) &&
-          trip.status !== 'completed' &&
-          trip.status !== 'cancelled' ? (
-            <Button
-              title={t('tripDetails.leaveTrip')}
-              variant="outline"
-              loading={actions.leaveTrip.isPending}
+          {canLeaveTrip ? (
+            <TouchableOpacity
+              style={styles.dangerSoftBtn}
+              disabled={actions.leaveTrip.isPending}
+              activeOpacity={0.8}
+              accessibilityRole="button"
               onPress={() =>
                 confirmAction({
                   title: t('tripDetails.leaveTrip'),
@@ -389,23 +544,16 @@ export function TripDetailsScreen({ route, navigation }: Props) {
                     }),
                 })
               }
-            />
+            >
+              {actions.leaveTrip.isPending ? (
+                <ActivityIndicator size="small" color={colors.danger} />
+              ) : (
+                <Text style={styles.dangerSoftText}>{t('tripDetails.leaveTrip')}</Text>
+              )}
+            </TouchableOpacity>
           ) : null}
         </View>
-
-        {(matchesQuery.data ?? []).length > 0 ? (
-          <View style={styles.matchesSection}>
-            <Text style={styles.sectionTitle}>{t('tripDetails.suggestedMatches')}</Text>
-            {(matchesQuery.data ?? []).slice(0, 3).map((m) => (
-              <TripCard
-                key={m.id}
-                trip={m}
-                onPress={() => navigation.push('TripDetails', { tripId: m.id })}
-              />
-            ))}
-          </View>
-        ) : null}
-      </ScrollView>
+      ) : null}
     </SafeAreaView>
   );
 }
@@ -414,6 +562,39 @@ const styles = StyleSheet.create({
   safe: {
     flex: 1,
     backgroundColor: colors.background,
+  },
+  topBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.sm + 2,
+    backgroundColor: colors.background,
+  },
+  topBarLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+  },
+  backBtn: {
+    width: 38,
+    height: 38,
+    borderRadius: 19,
+    backgroundColor: colors.surfaceMuted,
+    borderWidth: 1,
+    borderColor: colors.border,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  backIcon: {
+    fontSize: 18,
+    fontWeight: '700',
+    color: colors.text,
+  },
+  topBarTitle: {
+    fontSize: 18,
+    fontWeight: '800',
+    color: colors.text,
   },
   center: {
     flex: 1,
@@ -424,21 +605,52 @@ const styles = StyleSheet.create({
     padding: spacing.xl,
     gap: spacing.md,
   },
+  scroll: {
+    flex: 1,
+  },
   container: {
-    padding: spacing.lg,
+    paddingHorizontal: spacing.lg,
+    paddingTop: spacing.xs,
+    paddingBottom: spacing.lg,
     gap: spacing.md,
   },
-  heroCard: {
-    backgroundColor: colors.surface,
-    borderRadius: radius.lg,
-    padding: spacing.lg,
-    borderWidth: 1,
-    borderColor: colors.border,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.06,
-    shadowRadius: 8,
-    elevation: 2,
+  scheduleHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'flex-end',
+    paddingVertical: spacing.xs,
+  },
+  dateLabel: {
+    fontSize: 13,
+    fontWeight: '600',
+    color: colors.textSecondary,
+    marginBottom: 2,
+  },
+  timeTitle: {
+    fontSize: 26,
+    fontWeight: '800',
+    color: colors.text,
+    letterSpacing: -0.3,
+  },
+  seatsRight: {
+    alignItems: 'flex-end',
+    gap: spacing.xs,
+  },
+  seatDotsRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+  },
+  seatDot: {
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+  },
+  seatDotFilled: {
+    backgroundColor: colors.primaryDark,
+  },
+  seatDotEmpty: {
+    backgroundColor: colors.border,
   },
   card: {
     backgroundColor: colors.surface,
@@ -447,16 +659,13 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.border,
   },
-  badgeRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: spacing.sm,
-  },
   statusBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
     backgroundColor: colors.primaryLight,
     paddingHorizontal: spacing.md,
-    paddingVertical: 4,
+    paddingVertical: 6,
     borderRadius: radius.full,
   },
   statusBooked: {
@@ -465,34 +674,42 @@ const styles = StyleSheet.create({
   statusCancelled: {
     backgroundColor: colors.dangerLight,
   },
+  statusDot: {
+    width: 7,
+    height: 7,
+    borderRadius: 4,
+    backgroundColor: colors.primaryDark,
+  },
+  statusDotBooked: {
+    backgroundColor: colors.warning,
+  },
+  statusDotCancelled: {
+    backgroundColor: colors.danger,
+  },
   statusText: {
     fontSize: 12,
-    fontWeight: '800',
+    fontWeight: '700',
     color: colors.primaryDark,
+  },
+  statusBookedText: {
+    color: colors.warning,
   },
   statusCancelledText: {
     color: colors.danger,
   },
   seatText: {
-    fontSize: 13,
+    fontSize: 12,
     fontWeight: '600',
     color: colors.textSecondary,
-  },
-  timeText: {
-    fontSize: 18,
-    fontWeight: '800',
-    color: colors.text,
-    marginBottom: spacing.md,
   },
   routeBlock: {
     flexDirection: 'row',
     alignItems: 'stretch',
-    marginBottom: spacing.md,
   },
   routeRail: {
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingVertical: 5,
+    paddingVertical: 10,
     marginRight: spacing.md,
   },
   dot: {
@@ -501,29 +718,37 @@ const styles = StyleSheet.create({
     borderRadius: 5,
   },
   dotPickup: {
-    backgroundColor: colors.primary,
+    backgroundColor: colors.primaryDark,
   },
   railLine: {
-    width: 2,
+    width: 1.5,
     flex: 1,
-    minHeight: 16,
+    minHeight: 24,
     backgroundColor: colors.border,
-    marginVertical: 3,
+    marginVertical: 4,
   },
   dotDest: {
     backgroundColor: colors.accent,
-    borderRadius: 2,
   },
   routeLabels: {
     flex: 1,
-    gap: spacing.sm,
+    gap: spacing.md,
+  },
+  routeStop: {
+    gap: 2,
+  },
+  stopFieldLabel: {
+    fontSize: 12,
+    fontWeight: '500',
+    color: colors.textMuted,
   },
   placeTitle: {
     fontSize: 15,
-    fontWeight: '600',
+    fontWeight: '700',
     color: colors.text,
   },
   fareStrip: {
+    marginTop: spacing.md,
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
@@ -566,6 +791,22 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     color: colors.text,
   },
+  cardHeaderRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: spacing.md,
+  },
+  cardSectionTitle: {
+    fontSize: 16,
+    fontWeight: '800',
+    color: colors.text,
+  },
+  seatsOpenText: {
+    fontSize: 12,
+    fontWeight: '600',
+    color: colors.textSecondary,
+  },
   sectionTitle: {
     fontSize: 16,
     fontWeight: '700',
@@ -579,6 +820,10 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.sm,
     borderBottomWidth: 1,
     borderBottomColor: colors.surfaceMuted,
+  },
+  memberRowLast: {
+    borderBottomWidth: 0,
+    paddingBottom: 0,
   },
   memberLeft: {
     flexDirection: 'row',
@@ -602,9 +847,9 @@ const styles = StyleSheet.create({
   },
   roleBadge: {
     backgroundColor: colors.surfaceMuted,
-    paddingHorizontal: 6,
+    paddingHorizontal: 8,
     paddingVertical: 2,
-    borderRadius: radius.sm,
+    borderRadius: radius.full,
   },
   roleBadgeText: {
     fontSize: 11,
@@ -613,9 +858,9 @@ const styles = StyleSheet.create({
   },
   bookerBadge: {
     backgroundColor: colors.accentLight,
-    paddingHorizontal: 6,
+    paddingHorizontal: 8,
     paddingVertical: 2,
-    borderRadius: radius.sm,
+    borderRadius: radius.full,
   },
   bookerBadgeText: {
     fontSize: 11,
@@ -653,15 +898,84 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     gap: spacing.sm,
   },
+  decisionBtn: {
+    flex: 1,
+  },
+  bottomActionsDock: {
+    paddingHorizontal: spacing.lg,
+    paddingTop: spacing.sm,
+    paddingBottom: spacing.md,
+    backgroundColor: colors.background,
+    gap: spacing.sm,
+  },
   primaryPair: {
     flexDirection: 'row',
     gap: spacing.sm,
   },
-  decisionBtn: {
+  primaryActionBtn: {
     flex: 1,
+    minHeight: 46,
+    borderRadius: radius.md,
+    backgroundColor: colors.primaryDark,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: spacing.md,
   },
-  actionsCol: {
+  primaryActionText: {
+    color: colors.white,
+    fontSize: 13,
+    fontWeight: '700',
+  },
+  secondaryActionBtn: {
+    flex: 1,
+    minHeight: 46,
+    borderRadius: radius.md,
+    backgroundColor: colors.surfaceMuted,
+    borderWidth: 1,
+    borderColor: colors.border,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: spacing.md,
+  },
+  secondaryActionText: {
+    color: colors.text,
+    fontSize: 13,
+    fontWeight: '700',
+  },
+  outlinePair: {
+    flexDirection: 'row',
     gap: spacing.sm,
+  },
+  outlineActionBtn: {
+    flex: 1,
+    minHeight: 40,
+    borderRadius: radius.md,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: spacing.sm,
+  },
+  outlineActionText: {
+    color: colors.text,
+    fontSize: 12,
+    fontWeight: '600',
+  },
+  dangerSoftBtn: {
+    minHeight: 44,
+    borderRadius: radius.md,
+    backgroundColor: colors.dangerLight,
+    borderWidth: 1,
+    borderColor: '#FECACA',
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: spacing.md,
+  },
+  dangerSoftText: {
+    color: colors.danger,
+    fontSize: 14,
+    fontWeight: '700',
   },
   pendingBanner: {
     minHeight: touchTarget.minHeight,
@@ -680,6 +994,6 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   matchesSection: {
-    marginTop: spacing.md,
+    marginTop: spacing.sm,
   },
 });

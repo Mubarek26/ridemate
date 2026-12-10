@@ -171,6 +171,8 @@
   },
   "tripDetails": {
     "title": "Trip details",
+    "pickupLabel": "Pickup",
+    "dropoffLabel": "Drop-off",
     "status": {
       "open": "Open",
       "full": "Full",

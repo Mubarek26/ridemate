@@ -144,7 +144,7 @@ export function RootNavigator() {
       <RootStack.Screen
         name="TripDetails"
         component={TripDetailsScreen}
-        options={{ title: t('tripDetails.title') }}
+        options={{ headerShown: false, title: t('tripDetails.title') }}
       />
       <RootStack.Screen
         name="EditTrip"

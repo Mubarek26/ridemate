@@ -171,6 +171,8 @@
   },
   "tripDetails": {
     "title": "የጉዞ ዝርዝር",
+    "pickupLabel": "መነሻ",
+    "dropoffLabel": "መድረሻ",
     "status": {
       "open": "ክፍት",
       "full": "ሞልቷል",
