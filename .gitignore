@@ -11,3 +11,5 @@ coverage/
 .neon
 *.jks
 keystore.properties
+credentials.json
+credentials/
