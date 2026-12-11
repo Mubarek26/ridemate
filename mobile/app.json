@@ -72,7 +72,6 @@
           }
         }
       ],
-      "./plugins/withArm64Only",
       "./plugins/withApkFilename"
     ],
     "extra": {
