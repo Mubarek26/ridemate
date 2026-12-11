@@ -1,4 +1,4 @@
-package com.ridemate.app
+package com.addisridemate.app
 
 import android.app.Application
 import android.content.res.Configuration
@@ -52,6 +52,6 @@ class MainApplication : Application(), ReactApplication {
 
   override fun onConfigurationChanged(newConfig: Configuration) {
     super.onConfigurationChanged(newConfig)
-    ApplicationLifecycleDispatcher.onConfigurationChanged(this, newConfig)
+    ApplicationLifecycleDispatcher.onApplicationChanged(this, newConfig)
   }
 }

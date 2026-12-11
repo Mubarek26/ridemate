@@ -7,6 +7,25 @@
   "client": [
     {
       "client_info": {
+        "mobilesdk_app_id": "1:193283192668:android:a2df1b61841543d09df399",
+        "android_client_info": {
+          "package_name": "com.addisridemate.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDDoPZ5aZqTY-1bGsC6ABf4_ZtctVoCT5A"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
         "mobilesdk_app_id": "1:193283192668:android:cfbf40d04ae73e5b9df399",
         "android_client_info": {
           "package_name": "com.ridemate.app"

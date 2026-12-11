@@ -1,4 +1,4 @@
-package com.ridemate.app
+package com.addisridemate.app
 
 import android.os.Build
 import android.os.Bundle
