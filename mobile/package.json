@@ -10,7 +10,8 @@
     "web": "expo start --web",
     "typecheck": "tsc --noEmit",
     "lint": "eslint \"src/**/*.{ts,tsx}\" App.tsx",
-    "build:android:playstore": "powershell -ExecutionPolicy Bypass -File ./scripts/build-playstore-aab.ps1"
+    "build:android:playstore": "powershell -ExecutionPolicy Bypass -File ./scripts/build-android-release.ps1 -Format aab",
+    "build:android:production": "powershell -ExecutionPolicy Bypass -File ./scripts/build-android-release.ps1 -Format apk"
   },
   "dependencies": {
     "@expo/metro-runtime": "~4.0.0",
