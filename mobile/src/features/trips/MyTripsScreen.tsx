@@ -1,3 +1,4 @@
+import { Ionicons } from '@expo/vector-icons';
 import { BottomTabScreenProps } from '@react-navigation/bottom-tabs';
 import { CompositeScreenProps } from '@react-navigation/native';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
@@ -21,7 +22,7 @@ import { Button } from '../../components/Button';
 import { OfflineBanner } from '../../components/OfflineBanner';
 import { TripCard } from '../../components/TripCard';
 import { MainTabParamList, RootStackParamList } from '../../navigation/types';
-import { colors, radius, spacing, touchTarget } from '../../theme';
+import { colors, radius, shadows, spacing, touchTarget } from '../../theme';
 import { formatDateTime } from '../../utils/format';
 
 type Props = CompositeScreenProps<
@@ -66,25 +67,29 @@ export function MyTripsScreen({ navigation }: Props) {
             [
               { key: 'upcoming', label: t('myTrips.upcoming') },
               { key: 'past', label: t('myTrips.past') },
-              {
-                key: 'requests',
-                label:
-                  requestBadgeCount > 0
-                    ? `${t('myTrips.requests')} (${requestBadgeCount})`
-                    : t('myTrips.requests'),
-              },
+              { key: 'requests', label: t('myTrips.requests'), badge: requestBadgeCount },
             ] as const
-          ).map((item) => (
-            <TouchableOpacity
-              key={item.key}
-              onPress={() => setTab(item.key)}
-              style={[styles.tabBtn, tab === item.key && styles.tabBtnActive]}
-            >
-              <Text style={[styles.tabText, tab === item.key && styles.tabTextActive]}>
-                {item.label}
-              </Text>
-            </TouchableOpacity>
-          ))}
+          ).map((item) => {
+            const active = tab === item.key;
+            return (
+              <TouchableOpacity
+                key={item.key}
+                onPress={() => setTab(item.key)}
+                style={[styles.tabBtn, active && styles.tabBtnActive]}
+              >
+                <Text style={[styles.tabText, active && styles.tabTextActive]}>
+                  {item.label}
+                </Text>
+                {'badge' in item && item.badge > 0 ? (
+                  <View style={[styles.badgePill, active && styles.badgePillActive]}>
+                    <Text style={[styles.badgeText, active && styles.badgeTextActive]}>
+                      {item.badge}
+                    </Text>
+                  </View>
+                ) : null}
+              </TouchableOpacity>
+            );
+          })}
         </View>
       </View>
 
@@ -110,23 +115,28 @@ export function MyTripsScreen({ navigation }: Props) {
                       navigation.navigate('PublicProfile', { userId: req.requester.id })
                     }
                   >
-                    <Avatar name={req.requester.fullName} uri={req.requester.avatarUrl} size={44} />
+                    <Avatar name={req.requester.fullName} uri={req.requester.avatarUrl} size={46} />
                     <View style={styles.requesterInfo}>
                       <Text style={styles.requesterName}>
                         {req.requester.fullName ?? 'RideMate'}
                       </Text>
-                      <Text style={styles.requestMeta}>
-                        ★{' '}
-                        {req.requester.ratingCount > 0
-                          ? req.requester.ratingAvg.toFixed(1)
-                          : t('common.ratingNew')}{' '}
-                        · {t('common.tripsCompleted', { count: req.requester.tripsCompleted })} ·{' '}
-                        {t('common.noShows', { count: req.requester.noShowCount })}
-                      </Text>
-                      <Text style={styles.routeMini} numberOfLines={1}>
-                        {req.pickupLabel} → {req.destLabel} (
-                        {formatDateTime(req.departAt, i18n.language)})
-                      </Text>
+                      <View style={styles.ratingRow}>
+                        <Ionicons name="star" size={12} color={colors.accent} />
+                        <Text style={styles.requestMeta}>
+                          {req.requester.ratingCount > 0
+                            ? req.requester.ratingAvg.toFixed(1)
+                            : t('common.ratingNew')}{' '}
+                          · {t('common.tripsCompleted', { count: req.requester.tripsCompleted })} ·{' '}
+                          {t('common.noShows', { count: req.requester.noShowCount })}
+                        </Text>
+                      </View>
+                      <View style={styles.routeBadge}>
+                        <Ionicons name="navigate-outline" size={12} color={colors.primaryDark} />
+                        <Text style={styles.routeMini} numberOfLines={1}>
+                          {req.pickupLabel} → {req.destLabel} (
+                          {formatDateTime(req.departAt, i18n.language)})
+                        </Text>
+                      </View>
                     </View>
                   </TouchableOpacity>
 
@@ -134,6 +144,7 @@ export function MyTripsScreen({ navigation }: Props) {
                     <Button
                       title={t('myTrips.reject')}
                       variant="outline"
+                      icon="close-outline"
                       onPress={() =>
                         void handleDecision(req.tripId, req.requester.id, 'reject')
                       }
@@ -141,6 +152,7 @@ export function MyTripsScreen({ navigation }: Props) {
                     />
                     <Button
                       title={t('myTrips.accept')}
+                      icon="checkmark"
                       onPress={() =>
                         void handleDecision(req.tripId, req.requester.id, 'accept')
                       }
@@ -171,13 +183,16 @@ export function MyTripsScreen({ navigation }: Props) {
           (requestsQuery.data?.incoming.length ?? 0) === 0 &&
           (requestsQuery.data?.outgoing.length ?? 0) === 0 ? (
             <View style={styles.emptyCard}>
-              <Text style={styles.emptyIcon}>⚠️</Text>
+              <View style={[styles.emptyIconCircle, styles.emptyErrorCircle]}>
+                <Ionicons name="alert-circle-outline" size={28} color={colors.danger} />
+              </View>
               <Text style={styles.emptyText}>
                 {getApiErrorMessage(requestsQuery.error, t('common.errorGeneric'))}
               </Text>
               <Button
                 title={t('common.retry')}
                 variant="outline"
+                icon="refresh"
                 onPress={() => void requestsQuery.refetch()}
                 style={styles.retryBtn}
               />
@@ -186,7 +201,9 @@ export function MyTripsScreen({ navigation }: Props) {
           (requestsQuery.data?.outgoing.length ?? 0) === 0 &&
           !requestsQuery.isLoading ? (
             <View style={styles.emptyCard}>
-              <Text style={styles.emptyIcon}>⇄</Text>
+              <View style={styles.emptyIconCircle}>
+                <Ionicons name="swap-horizontal-outline" size={28} color={colors.primary} />
+              </View>
               <Text style={styles.emptyText}>{t('myTrips.emptyRequests')}</Text>
             </View>
           ) : null}
@@ -207,20 +224,29 @@ export function MyTripsScreen({ navigation }: Props) {
           ListEmptyComponent={
             activeQuery.isError ? (
               <View style={styles.emptyCard}>
-                <Text style={styles.emptyIcon}>⚠️</Text>
+                <View style={[styles.emptyIconCircle, styles.emptyErrorCircle]}>
+                  <Ionicons name="alert-circle-outline" size={28} color={colors.danger} />
+                </View>
                 <Text style={styles.emptyText}>
                   {getApiErrorMessage(activeQuery.error, t('common.errorGeneric'))}
                 </Text>
                 <Button
                   title={t('common.retry')}
                   variant="outline"
+                  icon="refresh"
                   onPress={() => void activeQuery.refetch()}
                   style={styles.retryBtn}
                 />
               </View>
             ) : !activeQuery.isLoading ? (
               <View style={styles.emptyCard}>
-                <Text style={styles.emptyIcon}>{tab === 'upcoming' ? '🚕' : '✓'}</Text>
+                <View style={styles.emptyIconCircle}>
+                  <Ionicons
+                    name={tab === 'upcoming' ? 'car-sport-outline' : 'checkmark-done-outline'}
+                    size={28}
+                    color={colors.primary}
+                  />
+                </View>
                 <Text style={styles.emptyText}>
                   {tab === 'upcoming' ? t('myTrips.emptyUpcoming') : t('myTrips.emptyPast')}
                 </Text>
@@ -228,11 +254,13 @@ export function MyTripsScreen({ navigation }: Props) {
                   <View style={styles.emptyActions}>
                     <Button
                       title={t('home.searchButton')}
+                      icon="search"
                       onPress={() => navigation.navigate('Find')}
                       style={styles.decisionBtn}
                     />
                     <Button
                       title={t('home.postTripButton')}
+                      icon="add-circle-outline"
                       variant="outline"
                       onPress={() => navigation.navigate('PostTrip')}
                       style={styles.decisionBtn}
@@ -251,7 +279,7 @@ export function MyTripsScreen({ navigation }: Props) {
 const styles = StyleSheet.create({
   safe: {
     flex: 1,
-    backgroundColor: colors.background,
+    backgroundColor: colors.surface,
   },
   header: {
     backgroundColor: colors.surface,
@@ -262,26 +290,31 @@ const styles = StyleSheet.create({
     borderBottomColor: colors.border,
   },
   title: {
-    fontSize: 22,
+    fontSize: 23,
     fontWeight: '800',
     color: colors.text,
+    letterSpacing: -0.3,
     marginBottom: spacing.md,
   },
   tabRow: {
     flexDirection: 'row',
     backgroundColor: colors.surfaceMuted,
-    borderRadius: radius.md,
+    borderRadius: radius.full,
     padding: 4,
   },
   tabBtn: {
     flex: 1,
+    flexDirection: 'row',
+    gap: 5,
     minHeight: touchTarget.minHeight - 4,
     alignItems: 'center',
     justifyContent: 'center',
-    borderRadius: radius.sm,
+    borderRadius: radius.full,
+    paddingHorizontal: spacing.xs,
   },
   tabBtnActive: {
     backgroundColor: colors.surface,
+    ...shadows.sm,
   },
   tabText: {
     fontSize: 13,
@@ -290,15 +323,36 @@ const styles = StyleSheet.create({
   },
   tabTextActive: {
     color: colors.primaryDark,
-    fontWeight: '700',
+    fontWeight: '800',
+  },
+  badgePill: {
+    backgroundColor: colors.accent,
+    paddingHorizontal: 6,
+    paddingVertical: 1,
+    borderRadius: radius.full,
+  },
+  badgePillActive: {
+    backgroundColor: colors.primary,
+  },
+  badgeText: {
+    fontSize: 10,
+    fontWeight: '800',
+    color: colors.white,
+  },
+  badgeTextActive: {
+    color: colors.white,
   },
   listContent: {
     padding: spacing.lg,
+    backgroundColor: colors.background,
+    flexGrow: 1,
   },
   sectionTitle: {
-    fontSize: 15,
-    fontWeight: '700',
-    color: colors.text,
+    fontSize: 13,
+    fontWeight: '800',
+    color: colors.textSecondary,
+    textTransform: 'uppercase',
+    letterSpacing: 0.4,
     marginBottom: spacing.sm,
   },
   requestCard: {
@@ -308,6 +362,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.border,
     marginBottom: spacing.md,
+    ...shadows.sm,
   },
   requesterRow: {
     flexDirection: 'row',
@@ -319,19 +374,36 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   requesterName: {
-    fontSize: 15,
+    fontSize: 16,
     fontWeight: '700',
     color: colors.text,
+  },
+  ratingRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    marginVertical: 3,
   },
   requestMeta: {
     fontSize: 12,
     color: colors.textSecondary,
-    marginVertical: 2,
+    flex: 1,
+  },
+  routeBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    backgroundColor: colors.primarySoft,
+    paddingHorizontal: spacing.sm,
+    paddingVertical: 4,
+    borderRadius: radius.sm,
+    marginTop: 2,
   },
   routeMini: {
-    fontSize: 13,
+    flex: 1,
+    fontSize: 12,
     color: colors.primaryDark,
-    fontWeight: '600',
+    fontWeight: '700',
   },
   decisionRow: {
     flexDirection: 'row',
@@ -342,22 +414,31 @@ const styles = StyleSheet.create({
   },
   emptyCard: {
     backgroundColor: colors.surface,
-    borderRadius: radius.lg,
+    borderRadius: radius.xl,
     padding: spacing.xl,
     borderWidth: 1,
     borderColor: colors.border,
     alignItems: 'center',
     marginTop: spacing.md,
+    ...shadows.sm,
   },
-  emptyIcon: {
-    fontSize: 28,
-    marginBottom: spacing.sm,
-    color: colors.primaryDark,
+  emptyIconCircle: {
+    width: 58,
+    height: 58,
+    borderRadius: 29,
+    backgroundColor: colors.primaryLight,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: spacing.md,
+  },
+  emptyErrorCircle: {
+    backgroundColor: colors.dangerLight,
   },
   emptyText: {
     textAlign: 'center',
     color: colors.textSecondary,
     fontSize: 14,
+    lineHeight: 20,
   },
   emptyActions: {
     flexDirection: 'row',

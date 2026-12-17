@@ -1,3 +1,4 @@
+import { Ionicons } from '@expo/vector-icons';
 import { BottomTabScreenProps } from '@react-navigation/bottom-tabs';
 import { CompositeScreenProps } from '@react-navigation/native';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
@@ -13,7 +14,7 @@ import { Button } from '../../components/Button';
 import { SafetyTipsModal } from '../../components/SafetyTipsModal';
 import { MainTabParamList, RootStackParamList } from '../../navigation/types';
 import { useAuthStore } from '../../store/authStore';
-import { colors, radius, spacing, touchTarget } from '../../theme';
+import { colors, radius, shadows, spacing, touchTarget } from '../../theme';
 
 type Props = CompositeScreenProps<
   BottomTabScreenProps<MainTabParamList, 'Profile'>,
@@ -62,8 +63,14 @@ export function ProfileScreen({ navigation }: Props) {
 
       <ScrollView contentContainerStyle={styles.scrollContent}>
         <View style={styles.heroHeader}>
+          <View style={styles.heroGlow} />
           <View style={styles.profileRow}>
-            <Avatar name={user?.fullName ?? null} uri={user?.avatarUrl} size={68} />
+            <Avatar
+              name={user?.fullName ?? null}
+              uri={user?.avatarUrl}
+              size={68}
+              ringColor="rgba(255,255,255,0.48)"
+            />
             <View style={styles.profileMeta}>
               <Text style={styles.name}>{user?.fullName ?? 'RideMate'}</Text>
               <Text style={styles.phone}>{user?.phone}</Text>
@@ -72,6 +79,7 @@ export function ProfileScreen({ navigation }: Props) {
               style={styles.editPill}
               onPress={() => navigation.navigate('EditProfile')}
             >
+              <Ionicons name="create-outline" size={14} color={colors.white} />
               <Text style={styles.editPillText}>{t('profile.editProfile')}</Text>
             </TouchableOpacity>
           </View>
@@ -80,19 +88,28 @@ export function ProfileScreen({ navigation }: Props) {
         <View style={styles.body}>
           <View style={styles.statsCard}>
             <View style={styles.statCol}>
-              <Text style={styles.statValue}>
-                ★ {user && user.ratingCount > 0 ? user.ratingAvg.toFixed(1) : t('common.ratingNew')}
-              </Text>
+              <View style={styles.statValRow}>
+                <Ionicons name="star" size={16} color={colors.accent} />
+                <Text style={styles.statValue}>
+                  {user && user.ratingCount > 0 ? user.ratingAvg.toFixed(1) : t('common.ratingNew')}
+                </Text>
+              </View>
               <Text style={styles.statLabel}>{t('profile.ratingStat')}</Text>
             </View>
             <View style={styles.statDivider} />
             <View style={styles.statCol}>
-              <Text style={styles.statValue}>{user?.tripsCompleted ?? 0}</Text>
+              <View style={styles.statValRow}>
+                <Ionicons name="car-sport" size={16} color={colors.primary} />
+                <Text style={styles.statValue}>{user?.tripsCompleted ?? 0}</Text>
+              </View>
               <Text style={styles.statLabel}>{t('profile.tripsStat')}</Text>
             </View>
             <View style={styles.statDivider} />
             <View style={styles.statCol}>
-              <Text style={styles.statValue}>{user?.noShowCount ?? 0}</Text>
+              <View style={styles.statValRow}>
+                <Ionicons name="alert-circle-outline" size={16} color={colors.textMuted} />
+                <Text style={styles.statValue}>{user?.noShowCount ?? 0}</Text>
+              </View>
               <Text style={styles.statLabel}>{t('profile.noShowsStat')}</Text>
             </View>
           </View>
@@ -100,19 +117,20 @@ export function ProfileScreen({ navigation }: Props) {
           <View style={styles.card}>
             <Text style={styles.sectionTitle}>{t('profile.language')}</Text>
             <View style={styles.langRow}>
-              {(['en', 'am'] as const).map((lang) => (
-                <TouchableOpacity
-                  key={lang}
-                  onPress={() => void switchLang(lang)}
-                  style={[styles.langBtn, i18n.language === lang && styles.langBtnActive]}
-                >
-                  <Text
-                    style={[styles.langText, i18n.language === lang && styles.langTextActive]}
+              {(['en', 'am'] as const).map((lang) => {
+                const active = i18n.language === lang;
+                return (
+                  <TouchableOpacity
+                    key={lang}
+                    onPress={() => void switchLang(lang)}
+                    style={[styles.langBtn, active && styles.langBtnActive]}
                   >
-                    {lang === 'en' ? 'English' : 'አማርኛ'}
-                  </Text>
-                </TouchableOpacity>
-              ))}
+                    <Text style={[styles.langText, active && styles.langTextActive]}>
+                      {lang === 'en' ? 'English' : 'አማርኛ'}
+                    </Text>
+                  </TouchableOpacity>
+                );
+              })}
             </View>
           </View>
 
@@ -121,22 +139,37 @@ export function ProfileScreen({ navigation }: Props) {
               style={styles.menuItem}
               onPress={() => navigation.navigate('SavedPlacesAlerts')}
             >
-              <Text style={styles.menuText}>📍  {t('commute.screenTitle')}</Text>
-              <Text style={styles.chevron}>›</Text>
+              <View style={styles.menuLeft}>
+                <View style={styles.menuIconBox}>
+                  <Ionicons name="location-outline" size={18} color={colors.primaryDark} />
+                </View>
+                <Text style={styles.menuText}>{t('commute.screenTitle')}</Text>
+              </View>
+              <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
             </TouchableOpacity>
             <TouchableOpacity
               style={styles.menuItem}
               onPress={() => navigation.navigate('Notifications')}
             >
-              <Text style={styles.menuText}>🔔  {t('profile.notifications')}</Text>
-              <Text style={styles.chevron}>›</Text>
+              <View style={styles.menuLeft}>
+                <View style={styles.menuIconBox}>
+                  <Ionicons name="notifications-outline" size={18} color={colors.primaryDark} />
+                </View>
+                <Text style={styles.menuText}>{t('profile.notifications')}</Text>
+              </View>
+              <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
             </TouchableOpacity>
             <TouchableOpacity
               style={[styles.menuItem, styles.menuItemLast]}
               onPress={() => setShowSafety(true)}
             >
-              <Text style={styles.menuText}>🛡  {t('profile.safetyTips')}</Text>
-              <Text style={styles.chevron}>›</Text>
+              <View style={styles.menuLeft}>
+                <View style={styles.menuIconBox}>
+                  <Ionicons name="shield-checkmark-outline" size={18} color={colors.primaryDark} />
+                </View>
+                <Text style={styles.menuText}>{t('profile.safetyTips')}</Text>
+              </View>
+              <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
             </TouchableOpacity>
           </View>
 
@@ -159,7 +192,12 @@ export function ProfileScreen({ navigation }: Props) {
             )}
           </View>
 
-          <Button title={t('profile.logout')} variant="danger" onPress={() => void handleLogout()} />
+          <Button
+            title={t('profile.logout')}
+            icon="log-out-outline"
+            variant="danger"
+            onPress={() => void handleLogout()}
+          />
         </View>
       </ScrollView>
     </SafeAreaView>
@@ -169,18 +207,32 @@ export function ProfileScreen({ navigation }: Props) {
 const styles = StyleSheet.create({
   safe: {
     flex: 1,
-    backgroundColor: colors.background,
+    backgroundColor: colors.primaryDark,
   },
   scrollContent: {
     paddingBottom: spacing.xl,
+    backgroundColor: colors.background,
+    flexGrow: 1,
   },
   heroHeader: {
-    backgroundColor: colors.primary,
+    backgroundColor: colors.primaryDark,
     paddingHorizontal: spacing.lg,
     paddingTop: spacing.lg,
     paddingBottom: spacing.xxl + spacing.md,
-    borderBottomLeftRadius: radius.lg + 8,
-    borderBottomRightRadius: radius.lg + 8,
+    borderBottomLeftRadius: radius.xl + 6,
+    borderBottomRightRadius: radius.xl + 6,
+    overflow: 'hidden',
+    position: 'relative',
+  },
+  heroGlow: {
+    position: 'absolute',
+    right: -40,
+    top: -40,
+    width: 170,
+    height: 170,
+    borderRadius: 85,
+    backgroundColor: colors.primary,
+    opacity: 0.7,
   },
   profileRow: {
     flexDirection: 'row',
@@ -191,7 +243,7 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   name: {
-    fontSize: 20,
+    fontSize: 21,
     fontWeight: '800',
     color: colors.white,
   },
@@ -201,10 +253,15 @@ const styles = StyleSheet.create({
     marginTop: 2,
   },
   editPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
     minHeight: 38,
     paddingHorizontal: spacing.md,
     borderRadius: radius.full,
-    backgroundColor: 'rgba(255,255,255,0.18)',
+    backgroundColor: 'rgba(255,255,255,0.16)',
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.22)',
     justifyContent: 'center',
   },
   editPillText: {
@@ -220,19 +277,20 @@ const styles = StyleSheet.create({
     marginTop: -spacing.xl,
     flexDirection: 'row',
     backgroundColor: colors.surface,
-    borderRadius: radius.lg,
+    borderRadius: radius.xl,
     paddingVertical: spacing.lg,
     borderWidth: 1,
     borderColor: colors.border,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.08,
-    shadowRadius: 8,
-    elevation: 3,
+    ...shadows.md,
   },
   statCol: {
     flex: 1,
     alignItems: 'center',
+  },
+  statValRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
   },
   statDivider: {
     width: 1,
@@ -241,12 +299,12 @@ const styles = StyleSheet.create({
   statValue: {
     fontSize: 18,
     fontWeight: '800',
-    color: colors.primaryDark,
+    color: colors.text,
   },
   statLabel: {
     fontSize: 12,
     color: colors.textSecondary,
-    marginTop: 2,
+    marginTop: 3,
   },
   card: {
     backgroundColor: colors.surface,
@@ -254,12 +312,15 @@ const styles = StyleSheet.create({
     borderRadius: radius.lg,
     borderWidth: 1,
     borderColor: colors.border,
+    ...shadows.sm,
   },
   sectionTitle: {
-    fontSize: 15,
-    fontWeight: '700',
-    color: colors.text,
-    marginBottom: spacing.sm,
+    fontSize: 13,
+    fontWeight: '800',
+    color: colors.textSecondary,
+    textTransform: 'uppercase',
+    letterSpacing: 0.4,
+    marginBottom: spacing.sm + 2,
   },
   langRow: {
     flexDirection: 'row',
@@ -269,25 +330,27 @@ const styles = StyleSheet.create({
     flex: 1,
     minHeight: touchTarget.minHeight,
     borderRadius: radius.md,
-    borderWidth: 1,
+    borderWidth: 1.5,
     borderColor: colors.border,
+    backgroundColor: colors.background,
     alignItems: 'center',
     justifyContent: 'center',
   },
   langBtnActive: {
     backgroundColor: colors.primary,
     borderColor: colors.primary,
+    ...shadows.primary,
   },
   langText: {
     fontSize: 14,
-    fontWeight: '600',
+    fontWeight: '700',
     color: colors.text,
   },
   langTextActive: {
     color: colors.white,
   },
   menuItem: {
-    minHeight: touchTarget.minHeight,
+    minHeight: touchTarget.minHeight + 6,
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
@@ -297,14 +360,23 @@ const styles = StyleSheet.create({
   menuItemLast: {
     borderBottomWidth: 0,
   },
+  menuLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+  },
+  menuIconBox: {
+    width: 34,
+    height: 34,
+    borderRadius: 10,
+    backgroundColor: colors.primaryLight,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   menuText: {
     fontSize: 15,
-    fontWeight: '500',
+    fontWeight: '600',
     color: colors.text,
-  },
-  chevron: {
-    fontSize: 22,
-    color: colors.textMuted,
   },
   muted: {
     fontSize: 13,
@@ -328,6 +400,6 @@ const styles = StyleSheet.create({
   },
   unblockText: {
     color: colors.primary,
-    fontWeight: '600',
+    fontWeight: '700',
   },
 });

@@ -1,3 +1,4 @@
+import { Ionicons } from '@expo/vector-icons';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useQueryClient } from '@tanstack/react-query';
 import React from 'react';
@@ -8,26 +9,42 @@ import { apiClient, getApiErrorMessage } from '../../api/client';
 import { useNotificationsQuery } from '../../api/hooks';
 import { Button } from '../../components/Button';
 import { RootStackParamList } from '../../navigation/types';
-import { colors, radius, spacing, touchTarget } from '../../theme';
+import { colors, radius, shadows, spacing, touchTarget } from '../../theme';
 import { NotificationItem } from '../../types/api';
 import { formatDateTime } from '../../utils/format';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Notifications'>;
 
-function iconForType(type: string): string {
-  if (type === 'new_message') return '💬';
-  if (type === 'fare_updated') return '💵';
-  if (type === 'trip_booked') return '🚕';
-  if (type === 'trip_cancelled') return '✕';
-  if (type === 'rate_prompt') return '★';
-  if (type === 'route_alert') return '📍';
+function iconForType(type: string): {
+  name: keyof typeof Ionicons.glyphMap;
+  color: string;
+  bg: string;
+} {
+  if (type === 'new_message') {
+    return { name: 'chatbubble-ellipses', color: colors.primaryDark, bg: colors.primaryLight };
+  }
+  if (type === 'fare_updated') {
+    return { name: 'cash-outline', color: colors.success, bg: colors.successLight };
+  }
+  if (type === 'trip_booked') {
+    return { name: 'car-sport', color: colors.primaryDark, bg: colors.primaryLight };
+  }
+  if (type === 'trip_cancelled') {
+    return { name: 'close-circle', color: colors.danger, bg: colors.dangerLight };
+  }
+  if (type === 'rate_prompt') {
+    return { name: 'star', color: colors.accentDark, bg: colors.accentLight };
+  }
+  if (type === 'route_alert') {
+    return { name: 'location', color: colors.primaryDark, bg: colors.primaryLight };
+  }
   if (type === 'join_request' || type === 'request_accepted' || type === 'member_joined') {
-    return '🙋';
+    return { name: 'person-add', color: colors.primaryDark, bg: colors.primaryLight };
   }
   if (type === 'member_left' || type === 'member_removed' || type === 'request_rejected') {
-    return '👋';
+    return { name: 'person-remove-outline', color: colors.textSecondary, bg: colors.surfaceMuted };
   }
-  return '🔔';
+  return { name: 'notifications', color: colors.primaryDark, bg: colors.primaryLight };
 }
 
 export function NotificationsScreen({ navigation }: Props) {
@@ -66,13 +83,14 @@ export function NotificationsScreen({ navigation }: Props) {
         onRefresh={() => void query.refetch()}
         renderItem={({ item }) => {
           const unread = !item.readAt;
+          const icon = iconForType(item.type);
           return (
             <TouchableOpacity
               onPress={() => void handlePress(item)}
               style={[styles.card, unread && styles.unreadCard]}
             >
-              <View style={styles.iconCircle}>
-                <Text style={styles.iconText}>{iconForType(item.type)}</Text>
+              <View style={[styles.iconCircle, { backgroundColor: icon.bg }]}>
+                <Ionicons name={icon.name} size={18} color={icon.color} />
               </View>
               <View style={styles.textCol}>
                 <View style={styles.titleRow}>
@@ -90,20 +108,25 @@ export function NotificationsScreen({ navigation }: Props) {
         ListEmptyComponent={
           query.isError ? (
             <View style={styles.emptyBox}>
-              <Text style={styles.emptyIcon}>⚠️</Text>
+              <View style={[styles.emptyIconCircle, styles.emptyErrorCircle]}>
+                <Ionicons name="alert-circle-outline" size={28} color={colors.danger} />
+              </View>
               <Text style={styles.emptyText}>
                 {getApiErrorMessage(query.error, t('common.errorGeneric'))}
               </Text>
               <Button
                 title={t('common.retry')}
                 variant="outline"
+                icon="refresh"
                 onPress={() => void query.refetch()}
                 style={styles.retryBtn}
               />
             </View>
           ) : !query.isLoading ? (
             <View style={styles.emptyBox}>
-              <Text style={styles.emptyIcon}>🔔</Text>
+              <View style={styles.emptyIconCircle}>
+                <Ionicons name="notifications-off-outline" size={28} color={colors.primary} />
+              </View>
               <Text style={styles.emptyText}>{t('notifications.empty')}</Text>
             </View>
           ) : null
@@ -120,7 +143,8 @@ const styles = StyleSheet.create({
   },
   list: {
     padding: spacing.lg,
-    gap: spacing.sm,
+    gap: spacing.sm + 2,
+    flexGrow: 1,
   },
   card: {
     flexDirection: 'row',
@@ -128,25 +152,22 @@ const styles = StyleSheet.create({
     minHeight: touchTarget.minHeight,
     backgroundColor: colors.surface,
     borderRadius: radius.lg,
-    padding: spacing.md,
+    padding: spacing.md + 2,
     borderWidth: 1,
     borderColor: colors.border,
     gap: spacing.md,
+    ...shadows.sm,
   },
   unreadCard: {
     borderColor: colors.primary,
-    backgroundColor: colors.primaryLight,
+    backgroundColor: colors.primarySoft,
   },
   iconCircle: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
-    backgroundColor: colors.surfaceMuted,
+    width: 40,
+    height: 40,
+    borderRadius: 20,
     alignItems: 'center',
     justifyContent: 'center',
-  },
-  iconText: {
-    fontSize: 16,
   },
   textCol: {
     flex: 1,
@@ -173,6 +194,7 @@ const styles = StyleSheet.create({
     fontSize: 13,
     color: colors.textSecondary,
     marginVertical: 4,
+    lineHeight: 18,
   },
   time: {
     fontSize: 11,
@@ -180,16 +202,25 @@ const styles = StyleSheet.create({
   },
   emptyBox: {
     backgroundColor: colors.surface,
-    borderRadius: radius.lg,
+    borderRadius: radius.xl,
     padding: spacing.xl,
     borderWidth: 1,
     borderColor: colors.border,
     alignItems: 'center',
     marginTop: spacing.md,
+    ...shadows.sm,
   },
-  emptyIcon: {
-    fontSize: 28,
-    marginBottom: spacing.sm,
+  emptyIconCircle: {
+    width: 56,
+    height: 56,
+    borderRadius: 28,
+    backgroundColor: colors.primaryLight,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: spacing.md,
+  },
+  emptyErrorCircle: {
+    backgroundColor: colors.dangerLight,
   },
   emptyText: {
     color: colors.textSecondary,

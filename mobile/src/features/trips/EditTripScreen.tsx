@@ -1,3 +1,4 @@
+import { Ionicons } from '@expo/vector-icons';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import React, { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -18,7 +19,7 @@ import { Input } from '../../components/Input';
 import { PlatformDateTimePicker } from '../../components/PlatformDateTimePicker';
 import { RootStackParamList } from '../../navigation/types';
 import { useAuthStore } from '../../store/authStore';
-import { colors, radius, spacing, touchTarget } from '../../theme';
+import { colors, radius, shadows, spacing, touchTarget } from '../../theme';
 import { formatDateTime } from '../../utils/format';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'EditTrip'>;
@@ -82,6 +83,7 @@ export function EditTripScreen({ route, navigation }: Props) {
     <SafeAreaView style={styles.safe} edges={['bottom']}>
       <ScrollView contentContainerStyle={styles.container}>
         <View style={styles.routeSummary}>
+          <Ionicons name="navigate" size={16} color={colors.primaryDark} />
           <Text style={styles.routeText}>
             {trip.pickupLabel} → {trip.destLabel}
           </Text>
@@ -94,16 +96,18 @@ export function EditTripScreen({ route, navigation }: Props) {
               style={[styles.pickerBtn, styles.half]}
               onPress={() => setPickerMode('date')}
             >
-              <Text style={styles.pickerText}>
-                📅 {formatDateTime(departAt.toISOString(), i18n.language)}
+              <Ionicons name="calendar-outline" size={15} color={colors.primaryDark} />
+              <Text style={styles.pickerText} numberOfLines={1}>
+                {formatDateTime(departAt.toISOString(), i18n.language)}
               </Text>
             </TouchableOpacity>
             <TouchableOpacity
               style={[styles.pickerBtn, styles.half]}
               onPress={() => setPickerMode('time')}
             >
-              <Text style={styles.pickerText}>
-                🕒 {departAt.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+              <Ionicons name="time-outline" size={15} color={colors.primaryDark} />
+              <Text style={styles.pickerText} numberOfLines={1}>
+                {departAt.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
               </Text>
             </TouchableOpacity>
           </View>
@@ -183,6 +187,7 @@ export function EditTripScreen({ route, navigation }: Props) {
 
           <Button
             title={t('tripDetails.saveChanges')}
+            icon="checkmark-circle"
             loading={actions.updateTrip.isPending}
             onPress={() => void handleSave()}
           />
@@ -207,21 +212,28 @@ const styles = StyleSheet.create({
     gap: spacing.md,
   },
   routeSummary: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
     backgroundColor: colors.primaryLight,
     padding: spacing.md,
     borderRadius: radius.md,
+    borderWidth: 1,
+    borderColor: '#CBE7DC',
   },
   routeText: {
+    flex: 1,
     fontSize: 15,
     fontWeight: '700',
     color: colors.primaryDark,
   },
   card: {
     backgroundColor: colors.surface,
-    borderRadius: radius.lg,
+    borderRadius: radius.xl,
     padding: spacing.lg,
     borderWidth: 1,
     borderColor: colors.border,
+    ...shadows.sm,
   },
   fieldLabel: {
     fontSize: 13,
@@ -244,11 +256,14 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
     borderRadius: radius.md,
     paddingHorizontal: spacing.md,
-    justifyContent: 'center',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
   },
   pickerText: {
+    flex: 1,
     fontSize: 14,
-    fontWeight: '600',
+    fontWeight: '700',
     color: colors.text,
   },
   seatsRow: {
@@ -260,7 +275,7 @@ const styles = StyleSheet.create({
     flex: 1,
     minHeight: touchTarget.minHeight,
     borderRadius: radius.md,
-    borderWidth: 1,
+    borderWidth: 1.5,
     borderColor: colors.border,
     backgroundColor: colors.background,
     alignItems: 'center',
@@ -295,7 +310,7 @@ const styles = StyleSheet.create({
   },
   switchLabel: {
     fontSize: 14,
-    fontWeight: '500',
+    fontWeight: '600',
     color: colors.text,
   },
   errorText: {

@@ -1,3 +1,4 @@
+import { Ionicons } from '@expo/vector-icons';
 import { BottomTabScreenProps } from '@react-navigation/bottom-tabs';
 import { CompositeScreenProps } from '@react-navigation/native';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
@@ -30,9 +31,9 @@ import { TripCard } from '../../components/TripCard';
 import { MainTabParamList, RootStackParamList } from '../../navigation/types';
 import { useAuthStore } from '../../store/authStore';
 import { useLocationDraftStore } from '../../store/locationDraftStore';
-import { colors, radius, spacing, touchTarget } from '../../theme';
-import { PickedLocation } from '../../types/api';
-import { formatDateTime, getSavedPlaceIconEmoji } from '../../utils/format';
+import { colors, radius, shadows, spacing, touchTarget } from '../../theme';
+import { PickedLocation, SavedPlaceIcon } from '../../types/api';
+import { formatDateTime } from '../../utils/format';
 
 type Props = CompositeScreenProps<
   BottomTabScreenProps<MainTabParamList, 'Home'>,
@@ -73,6 +74,19 @@ function resolvePresetDate(preset: TimePreset): Date {
   tomorrow.setDate(tomorrow.getDate() + 1);
   tomorrow.setHours(8, 0, 0, 0);
   return tomorrow;
+}
+
+function getSavedPlaceIconName(icon: SavedPlaceIcon | string): keyof typeof Ionicons.glyphMap {
+  switch (icon) {
+    case 'home':
+      return 'home';
+    case 'work':
+      return 'briefcase';
+    case 'school':
+      return 'school';
+    default:
+      return 'location';
+  }
 }
 
 export function HomeScreen({ navigation }: Props) {
@@ -132,6 +146,7 @@ export function HomeScreen({ navigation }: Props) {
 
   const nextUpcomingTrip = upcomingQuery.data?.[0] ?? null;
   const firstName = user?.fullName?.trim().split(/\s+/)[0];
+  const nearbyCount = (nearbyQuery.data ?? []).length;
 
   const closeSafetyModal = () => {
     setShowSafetyModal(false);
@@ -189,13 +204,21 @@ export function HomeScreen({ navigation }: Props) {
         ListHeaderComponent={
           <View>
             <View style={styles.heroBanner}>
+              <View style={styles.heroGlowLeft} />
+              <View style={styles.heroGlowRight} />
+
               <View style={styles.heroTopRow}>
                 <TouchableOpacity
                   style={styles.brandRow}
                   onPress={() => navigation.navigate('Profile')}
-                  activeOpacity={0.8}
+                  activeOpacity={0.85}
                 >
-                  <Avatar name={user?.fullName ?? null} uri={user?.avatarUrl} size={42} />
+                  <Avatar
+                    name={user?.fullName ?? null}
+                    uri={user?.avatarUrl}
+                    size={46}
+                    ringColor="rgba(255,255,255,0.45)"
+                  />
                   <View style={styles.heroTextCol}>
                     <Text style={styles.greeting} numberOfLines={1}>
                       {firstName
@@ -214,7 +237,7 @@ export function HomeScreen({ navigation }: Props) {
                   accessibilityRole="button"
                   accessibilityLabel={t('notifications.title')}
                 >
-                  <Text style={styles.bellIcon}>🔔</Text>
+                  <Ionicons name="notifications-outline" size={21} color={colors.white} />
                   {unreadCount > 0 ? (
                     <View style={styles.unreadBadge}>
                       <Text style={styles.unreadText}>
@@ -229,23 +252,33 @@ export function HomeScreen({ navigation }: Props) {
             <View style={styles.bodyPadding}>
               {user?.isFlagged ? (
                 <View style={styles.flaggedBox}>
+                  <Ionicons name="warning" size={16} color={colors.danger} />
                   <Text style={styles.flaggedText}>{t('common.selfFlaggedWarning')}</Text>
                 </View>
               ) : null}
 
               <View style={styles.searchCard}>
-                <Text style={styles.cardTitle}>{t('home.quickSearchTitle')}</Text>
+                <View style={styles.searchHeaderRow}>
+                  <Text style={styles.cardTitle}>{t('home.quickSearchTitle')}</Text>
+                  <View style={styles.liveTag}>
+                    <Ionicons name="sparkles" size={12} color={colors.primary} />
+                    <Text style={styles.liveTagText}>Addis Ababa</Text>
+                  </View>
+                </View>
 
                 <View style={styles.routeInputContainer}>
                   <View style={styles.routeRail}>
-                    <View style={[styles.railDot, styles.railDotPickup]} />
+                    <View style={styles.pickupOuter}>
+                      <View style={styles.pickupInner} />
+                    </View>
                     <View style={styles.railConnector} />
-                    <View style={[styles.railDot, styles.railDotDest]} />
+                    <Ionicons name="location" size={16} color={colors.accent} />
                   </View>
 
                   <View style={styles.inputsColumn}>
                     <TouchableOpacity
                       style={styles.pickerField}
+                      activeOpacity={0.78}
                       onPress={() =>
                         navigation.navigate('LocationPicker', {
                           target: 'searchPickup',
@@ -261,10 +294,12 @@ export function HomeScreen({ navigation }: Props) {
                       >
                         {searchPickup?.label ?? t('home.fromPlaceholder')}
                       </Text>
+                      <Ionicons name="chevron-forward" size={16} color={colors.textMuted} />
                     </TouchableOpacity>
 
                     <TouchableOpacity
                       style={styles.pickerField}
+                      activeOpacity={0.78}
                       onPress={() =>
                         navigation.navigate('LocationPicker', {
                           target: 'searchDest',
@@ -280,6 +315,7 @@ export function HomeScreen({ navigation }: Props) {
                       >
                         {searchDest?.label ?? t('home.toPlaceholder')}
                       </Text>
+                      <Ionicons name="chevron-forward" size={16} color={colors.textMuted} />
                     </TouchableOpacity>
                   </View>
 
@@ -290,7 +326,7 @@ export function HomeScreen({ navigation }: Props) {
                       accessibilityRole="button"
                       accessibilityLabel="Swap pickup and destination"
                     >
-                      <Text style={styles.swapText}>⇅</Text>
+                      <Ionicons name="swap-vertical" size={18} color={colors.primaryDark} />
                     </TouchableOpacity>
                   ) : null}
                 </View>
@@ -315,6 +351,11 @@ export function HomeScreen({ navigation }: Props) {
                         onPress={() => setTimePreset(item.key)}
                         style={[styles.timeChip, active && styles.timeChipActive]}
                       >
+                        <Ionicons
+                          name="time-outline"
+                          size={13}
+                          color={active ? colors.primaryDark : colors.textSecondary}
+                        />
                         <Text style={[styles.timeChipText, active && styles.timeChipTextActive]}>
                           {item.label}
                         </Text>
@@ -326,11 +367,13 @@ export function HomeScreen({ navigation }: Props) {
                 <View style={styles.ctaRow}>
                   <Button
                     title={t('home.searchButton')}
+                    icon="search"
                     onPress={handleFindPress}
                     style={styles.ctaBtn}
                   />
                   <Button
                     title={t('home.postTripButton')}
+                    icon="add-circle-outline"
                     variant="secondary"
                     onPress={() => navigation.navigate('PostTrip')}
                     style={styles.ctaBtn}
@@ -340,11 +383,17 @@ export function HomeScreen({ navigation }: Props) {
 
               <View style={styles.sectionHeaderRow}>
                 <Text style={styles.miniHeading}>{t('commute.savedPlacesTitle')}</Text>
-                <TouchableOpacity onPress={() => navigation.navigate('SavedPlacesAlerts')}>
-                  <Text style={styles.manageLink}>
-                    {t('commute.manage')}
-                    {activeAlertsCount > 0 ? ` (${activeAlertsCount} 🔔)` : ''}
-                  </Text>
+                <TouchableOpacity
+                  onPress={() => navigation.navigate('SavedPlacesAlerts')}
+                  style={styles.manageLinkRow}
+                >
+                  <Text style={styles.manageLink}>{t('commute.manage')}</Text>
+                  {activeAlertsCount > 0 ? (
+                    <View style={styles.alertCountPill}>
+                      <Ionicons name="notifications" size={11} color={colors.primaryDark} />
+                      <Text style={styles.alertCountText}>{activeAlertsCount}</Text>
+                    </View>
+                  ) : null}
                 </TouchableOpacity>
               </View>
               <ScrollView
@@ -364,16 +413,20 @@ export function HomeScreen({ navigation }: Props) {
                       })
                     }
                   >
-                    <Text style={styles.popularChipText}>
-                      {getSavedPlaceIconEmoji(sp.icon)} {sp.name}
-                    </Text>
+                    <Ionicons
+                      name={getSavedPlaceIconName(sp.icon)}
+                      size={14}
+                      color={colors.primaryDark}
+                    />
+                    <Text style={styles.savedChipText}>{sp.name}</Text>
                   </TouchableOpacity>
                 ))}
                 <TouchableOpacity
                   style={styles.popularChip}
                   onPress={() => navigation.navigate('SavedPlacesAlerts')}
                 >
-                  <Text style={styles.manageChipText}>+ {t('commute.addPlace')}</Text>
+                  <Ionicons name="add" size={15} color={colors.primaryDark} />
+                  <Text style={styles.manageChipText}>{t('commute.addPlace')}</Text>
                 </TouchableOpacity>
               </ScrollView>
 
@@ -389,7 +442,8 @@ export function HomeScreen({ navigation }: Props) {
                     style={styles.popularChip}
                     onPress={() => handleQuickDestination(place)}
                   >
-                    <Text style={styles.popularChipText}>⌖ {place.label}</Text>
+                    <Ionicons name="navigate-outline" size={14} color={colors.primary} />
+                    <Text style={styles.popularChipText}>{place.label}</Text>
                   </TouchableOpacity>
                 ))}
               </ScrollView>
@@ -397,7 +451,10 @@ export function HomeScreen({ navigation }: Props) {
               {nextUpcomingTrip ? (
                 <View style={styles.upcomingCard}>
                   <View style={styles.upcomingHeader}>
-                    <Text style={styles.upcomingTag}>{t('home.nextRideTitle')}</Text>
+                    <View style={styles.upcomingTagBadge}>
+                      <Ionicons name="car-sport" size={13} color={colors.accent} />
+                      <Text style={styles.upcomingTag}>{t('home.nextRideTitle')}</Text>
+                    </View>
                     <Text style={styles.upcomingTime}>
                       {formatDateTime(nextUpcomingTrip.departAt, i18n.language)}
                     </Text>
@@ -413,6 +470,7 @@ export function HomeScreen({ navigation }: Props) {
                       }
                     >
                       <Text style={styles.upcomingPrimaryText}>{t('tripDetails.title')}</Text>
+                      <Ionicons name="arrow-forward" size={14} color={colors.primaryDark} />
                     </TouchableOpacity>
                     <TouchableOpacity
                       style={styles.upcomingSecondaryBtn}
@@ -420,6 +478,7 @@ export function HomeScreen({ navigation }: Props) {
                         navigation.navigate('TripChat', { tripId: nextUpcomingTrip.id })
                       }
                     >
+                      <Ionicons name="chatbubble-ellipses-outline" size={15} color={colors.white} />
                       <Text style={styles.upcomingSecondaryText}>
                         {t('home.openChatShort')}
                       </Text>
@@ -434,17 +493,22 @@ export function HomeScreen({ navigation }: Props) {
                 activeOpacity={0.85}
               >
                 <View style={styles.safetyIconBadge}>
-                  <Text style={styles.safetyIcon}>🛡</Text>
+                  <Ionicons name="shield-checkmark" size={20} color={colors.primary} />
                 </View>
                 <View style={styles.safetyTextCol}>
                   <Text style={styles.safetyTitle}>{t('home.safetyCardTitle')}</Text>
                   <Text style={styles.safetyDesc}>{t('home.safetyBanner')}</Text>
                 </View>
-                <Text style={styles.safetyChevron}>›</Text>
+                <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
               </TouchableOpacity>
 
               <View style={styles.sectionHeader}>
                 <Text style={styles.sectionTitle}>{t('home.nearbyTitle')}</Text>
+                {nearbyCount > 0 ? (
+                  <View style={styles.countPill}>
+                    <Text style={styles.countPillText}>{nearbyCount}</Text>
+                  </View>
+                ) : null}
               </View>
             </View>
           </View>
@@ -461,12 +525,16 @@ export function HomeScreen({ navigation }: Props) {
           nearbyQuery.isError ? (
             <View style={styles.cardWrapper}>
               <View style={styles.emptyBox}>
+                <View style={[styles.emptyIconCircle, styles.emptyErrorCircle]}>
+                  <Ionicons name="alert-circle-outline" size={26} color={colors.danger} />
+                </View>
                 <Text style={styles.emptyText}>
                   {getApiErrorMessage(nearbyQuery.error, t('common.errorGeneric'))}
                 </Text>
                 <Button
                   title={t('common.retry')}
                   variant="outline"
+                  icon="refresh"
                   onPress={() => void nearbyQuery.refetch()}
                   style={styles.emptyBtn}
                 />
@@ -476,12 +544,13 @@ export function HomeScreen({ navigation }: Props) {
             <View style={styles.cardWrapper}>
               <View style={styles.emptyBox}>
                 <View style={styles.emptyIconCircle}>
-                  <Text style={styles.emptyIcon}>🚕</Text>
+                  <Ionicons name="car-sport-outline" size={26} color={colors.primary} />
                 </View>
                 <Text style={styles.emptyText}>{t('home.nearbyEmpty')}</Text>
                 <Button
                   title={t('home.postTripButton')}
                   variant="outline"
+                  icon="add-circle-outline"
                   onPress={() => navigation.navigate('PostTrip')}
                   style={styles.emptyBtn}
                 />
@@ -497,18 +566,41 @@ export function HomeScreen({ navigation }: Props) {
 const styles = StyleSheet.create({
   safe: {
     flex: 1,
-    backgroundColor: colors.background,
+    backgroundColor: colors.primaryDark,
   },
   listContent: {
     paddingBottom: spacing.xl,
+    backgroundColor: colors.background,
+    flexGrow: 1,
   },
   heroBanner: {
-    backgroundColor: colors.primary,
+    backgroundColor: colors.primaryDark,
     paddingHorizontal: spacing.lg,
     paddingTop: spacing.md,
     paddingBottom: spacing.xxl + spacing.md,
-    borderBottomLeftRadius: radius.lg + 8,
-    borderBottomRightRadius: radius.lg + 8,
+    borderBottomLeftRadius: radius.xl + 6,
+    borderBottomRightRadius: radius.xl + 6,
+    overflow: 'hidden',
+    position: 'relative',
+  },
+  heroGlowLeft: {
+    position: 'absolute',
+    top: -60,
+    left: -40,
+    width: 180,
+    height: 180,
+    borderRadius: 90,
+    backgroundColor: colors.primary,
+    opacity: 0.7,
+  },
+  heroGlowRight: {
+    position: 'absolute',
+    right: -40,
+    bottom: -30,
+    width: 150,
+    height: 150,
+    borderRadius: 75,
+    backgroundColor: 'rgba(16, 185, 129, 0.18)',
   },
   heroTopRow: {
     flexDirection: 'row',
@@ -526,31 +618,32 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   greeting: {
-    fontSize: 20,
+    fontSize: 21,
     fontWeight: '800',
     color: colors.white,
+    letterSpacing: -0.2,
   },
   heroSubtitle: {
     fontSize: 13,
     color: colors.primaryLight,
     marginTop: 2,
+    opacity: 0.92,
   },
   bellBtn: {
     minWidth: touchTarget.minWidth,
     minHeight: touchTarget.minHeight,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: 'rgba(255,255,255,0.16)',
+    backgroundColor: 'rgba(255,255,255,0.14)',
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.18)',
     borderRadius: radius.full,
     position: 'relative',
   },
-  bellIcon: {
-    fontSize: 18,
-  },
   unreadBadge: {
     position: 'absolute',
-    top: 4,
-    right: 4,
+    top: 3,
+    right: 3,
     minWidth: 18,
     height: 18,
     borderRadius: 9,
@@ -558,6 +651,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: 4,
+    borderWidth: 1.5,
+    borderColor: colors.primaryDark,
   },
   unreadText: {
     color: colors.white,
@@ -568,6 +663,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.lg,
   },
   flaggedBox: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
     marginTop: -spacing.lg,
     marginBottom: spacing.lg,
     backgroundColor: colors.dangerLight,
@@ -575,29 +673,45 @@ const styles = StyleSheet.create({
     borderRadius: radius.md,
   },
   flaggedText: {
+    flex: 1,
     color: colors.danger,
     fontSize: 13,
     fontWeight: '600',
   },
   searchCard: {
-    marginTop: -spacing.xl,
+    marginTop: -spacing.xl - 4,
     backgroundColor: colors.surface,
     padding: spacing.lg,
-    borderRadius: radius.lg,
+    borderRadius: radius.xl,
     borderWidth: 1,
     borderColor: colors.border,
     marginBottom: spacing.lg,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.08,
-    shadowRadius: 10,
-    elevation: 4,
+    ...shadows.md,
+  },
+  searchHeaderRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: spacing.md,
   },
   cardTitle: {
-    fontSize: 16,
-    fontWeight: '700',
+    fontSize: 17,
+    fontWeight: '800',
     color: colors.text,
-    marginBottom: spacing.md,
+  },
+  liveTag: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    backgroundColor: colors.primarySoft,
+    paddingHorizontal: spacing.sm + 2,
+    paddingVertical: 4,
+    borderRadius: radius.full,
+  },
+  liveTagText: {
+    fontSize: 11,
+    fontWeight: '700',
+    color: colors.primaryDark,
   },
   routeInputContainer: {
     flexDirection: 'row',
@@ -605,80 +719,87 @@ const styles = StyleSheet.create({
     marginBottom: spacing.sm,
   },
   routeRail: {
+    width: 18,
     alignItems: 'center',
     justifyContent: 'space-between',
-    height: 68,
+    height: 70,
     marginRight: spacing.sm,
   },
-  railDot: {
-    width: 10,
-    height: 10,
-    borderRadius: 5,
+  pickupOuter: {
+    width: 14,
+    height: 14,
+    borderRadius: 7,
+    backgroundColor: colors.primaryLight,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
-  railDotPickup: {
+  pickupInner: {
+    width: 8,
+    height: 8,
+    borderRadius: 4,
     backgroundColor: colors.primary,
   },
   railConnector: {
     width: 2,
     flex: 1,
-    backgroundColor: colors.border,
+    backgroundColor: colors.borderStrong,
     marginVertical: 3,
-  },
-  railDotDest: {
-    backgroundColor: colors.accent,
-    borderRadius: 2,
   },
   inputsColumn: {
     flex: 1,
     gap: spacing.sm,
   },
   pickerField: {
-    minHeight: touchTarget.minHeight,
+    minHeight: touchTarget.minHeight + 2,
     backgroundColor: colors.background,
     borderWidth: 1,
     borderColor: colors.border,
     borderRadius: radius.md,
     paddingHorizontal: spacing.md,
-    justifyContent: 'center',
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: spacing.sm,
   },
   pickerPlaceholder: {
+    flex: 1,
     color: colors.textMuted,
     fontSize: 14,
+    fontWeight: '500',
   },
   pickerValue: {
+    flex: 1,
     color: colors.text,
     fontSize: 14,
-    fontWeight: '600',
+    fontWeight: '700',
   },
   swapBtn: {
     minWidth: touchTarget.minWidth,
     minHeight: touchTarget.minHeight,
     marginLeft: spacing.xs,
     borderRadius: radius.full,
-    backgroundColor: colors.surfaceMuted,
+    backgroundColor: colors.primaryLight,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  swapText: {
-    fontSize: 18,
-    fontWeight: '700',
-    color: colors.primaryDark,
-  },
   timeChipsRow: {
-    gap: spacing.xs,
+    gap: spacing.xs + 2,
     paddingVertical: spacing.xs,
     marginBottom: spacing.sm,
   },
   timeChip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
     minHeight: 36,
     paddingHorizontal: spacing.md,
     borderRadius: radius.full,
     backgroundColor: colors.surfaceMuted,
-    justifyContent: 'center',
+    borderWidth: 1,
+    borderColor: 'transparent',
   },
   timeChipActive: {
     backgroundColor: colors.primaryLight,
-    borderWidth: 1,
     borderColor: colors.primary,
   },
   timeChipText: {
@@ -700,8 +821,10 @@ const styles = StyleSheet.create({
   },
   miniHeading: {
     fontSize: 13,
-    fontWeight: '700',
+    fontWeight: '800',
     color: colors.textSecondary,
+    textTransform: 'uppercase',
+    letterSpacing: 0.5,
     marginBottom: spacing.sm,
   },
   sectionHeaderRow: {
@@ -709,19 +832,29 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     alignItems: 'center',
   },
+  manageLinkRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    marginBottom: spacing.sm,
+  },
   manageLink: {
     fontSize: 12,
     fontWeight: '700',
     color: colors.primary,
-    marginBottom: spacing.sm,
   },
-  savedChip: {
-    borderColor: colors.primary,
+  alertCountPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 3,
     backgroundColor: colors.primaryLight,
+    paddingHorizontal: 7,
+    paddingVertical: 2,
+    borderRadius: radius.full,
   },
-  manageChipText: {
-    fontSize: 13,
-    fontWeight: '700',
+  alertCountText: {
+    fontSize: 11,
+    fontWeight: '800',
     color: colors.primaryDark,
   },
   popularRow: {
@@ -729,13 +862,30 @@ const styles = StyleSheet.create({
     paddingBottom: spacing.lg,
   },
   popularChip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
     minHeight: touchTarget.minHeight - 4,
     backgroundColor: colors.surface,
     borderWidth: 1,
     borderColor: colors.border,
     borderRadius: radius.full,
     paddingHorizontal: spacing.md,
-    justifyContent: 'center',
+    ...shadows.sm,
+  },
+  savedChip: {
+    borderColor: '#CBE7DC',
+    backgroundColor: colors.primaryLight,
+  },
+  savedChipText: {
+    fontSize: 13,
+    fontWeight: '700',
+    color: colors.primaryDark,
+  },
+  manageChipText: {
+    fontSize: 13,
+    fontWeight: '700',
+    color: colors.primaryDark,
   },
   popularChipText: {
     fontSize: 13,
@@ -743,35 +893,44 @@ const styles = StyleSheet.create({
     color: colors.text,
   },
   upcomingCard: {
-    backgroundColor: colors.primaryLight,
+    backgroundColor: colors.primaryDark,
     borderRadius: radius.lg,
-    padding: spacing.md,
-    borderWidth: 1,
-    borderColor: colors.primary,
+    padding: spacing.lg,
     marginBottom: spacing.lg,
+    ...shadows.lg,
   },
   upcomingHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: spacing.xs,
+    marginBottom: spacing.sm,
+  },
+  upcomingTagBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    backgroundColor: 'rgba(255,255,255,0.12)',
+    paddingHorizontal: spacing.sm + 2,
+    paddingVertical: 4,
+    borderRadius: radius.full,
   },
   upcomingTag: {
-    fontSize: 12,
+    fontSize: 11,
     fontWeight: '800',
-    color: colors.primaryDark,
+    color: colors.white,
     textTransform: 'uppercase',
+    letterSpacing: 0.4,
   },
   upcomingTime: {
     fontSize: 12,
     fontWeight: '700',
-    color: colors.primaryDark,
+    color: colors.primaryLight,
   },
   upcomingRoute: {
-    fontSize: 15,
-    fontWeight: '700',
-    color: colors.text,
-    marginBottom: spacing.sm,
+    fontSize: 16,
+    fontWeight: '800',
+    color: colors.white,
+    marginBottom: spacing.md,
   },
   upcomingActions: {
     flexDirection: 'row',
@@ -780,28 +939,32 @@ const styles = StyleSheet.create({
   upcomingPrimaryBtn: {
     flex: 1,
     minHeight: touchTarget.minHeight,
-    backgroundColor: colors.primary,
+    backgroundColor: colors.white,
     borderRadius: radius.md,
+    flexDirection: 'row',
+    gap: 6,
     alignItems: 'center',
     justifyContent: 'center',
   },
   upcomingPrimaryText: {
-    color: colors.white,
-    fontWeight: '700',
+    color: colors.primaryDark,
+    fontWeight: '800',
     fontSize: 13,
   },
   upcomingSecondaryBtn: {
     minHeight: touchTarget.minHeight,
     paddingHorizontal: spacing.lg,
-    backgroundColor: colors.surface,
+    backgroundColor: 'rgba(255,255,255,0.14)',
     borderRadius: radius.md,
+    flexDirection: 'row',
+    gap: 6,
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 1,
-    borderColor: colors.primary,
+    borderColor: 'rgba(255,255,255,0.22)',
   },
   upcomingSecondaryText: {
-    color: colors.primaryDark,
+    color: colors.white,
     fontWeight: '700',
     fontSize: 13,
   },
@@ -815,24 +978,22 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
     marginBottom: spacing.lg,
     gap: spacing.md,
+    ...shadows.sm,
   },
   safetyIconBadge: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
+    width: 42,
+    height: 42,
+    borderRadius: 21,
     backgroundColor: colors.primaryLight,
     alignItems: 'center',
     justifyContent: 'center',
-  },
-  safetyIcon: {
-    fontSize: 18,
   },
   safetyTextCol: {
     flex: 1,
   },
   safetyTitle: {
     fontSize: 14,
-    fontWeight: '700',
+    fontWeight: '800',
     color: colors.text,
   },
   safetyDesc: {
@@ -840,20 +1001,27 @@ const styles = StyleSheet.create({
     color: colors.textSecondary,
     marginTop: 2,
   },
-  safetyChevron: {
-    fontSize: 22,
-    color: colors.textMuted,
-  },
   sectionHeader: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
     alignItems: 'center',
+    gap: spacing.sm,
     marginBottom: spacing.md,
   },
   sectionTitle: {
-    fontSize: 17,
+    fontSize: 18,
     fontWeight: '800',
     color: colors.text,
+  },
+  countPill: {
+    backgroundColor: colors.primaryLight,
+    paddingHorizontal: spacing.sm + 2,
+    paddingVertical: 2,
+    borderRadius: radius.full,
+  },
+  countPillText: {
+    fontSize: 12,
+    fontWeight: '800',
+    color: colors.primaryDark,
   },
   cardWrapper: {
     paddingHorizontal: spacing.lg,
@@ -865,24 +1033,26 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     borderWidth: 1,
     borderColor: colors.border,
+    ...shadows.sm,
   },
   emptyIconCircle: {
-    width: 52,
-    height: 52,
-    borderRadius: 26,
+    width: 56,
+    height: 56,
+    borderRadius: 28,
     backgroundColor: colors.primaryLight,
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: spacing.md,
   },
-  emptyIcon: {
-    fontSize: 24,
+  emptyErrorCircle: {
+    backgroundColor: colors.dangerLight,
   },
   emptyText: {
     fontSize: 14,
     color: colors.textSecondary,
     textAlign: 'center',
     marginBottom: spacing.md,
+    lineHeight: 20,
   },
   emptyBtn: {
     minWidth: 180,

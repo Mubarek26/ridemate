@@ -1,3 +1,4 @@
+import { Ionicons } from '@expo/vector-icons';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import React, { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -17,7 +18,7 @@ import { Button } from '../../components/Button';
 import { Input } from '../../components/Input';
 import { RootStackParamList } from '../../navigation/types';
 import { useAuthStore } from '../../store/authStore';
-import { colors, radius, spacing } from '../../theme';
+import { colors, radius, shadows, spacing } from '../../theme';
 import { calculateLocalSharePreview, formatEtb } from '../../utils/format';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'FareSplit'>;
@@ -124,7 +125,9 @@ export function FareSplitScreen({ route, navigation }: Props) {
         <View style={styles.card}>
           {trip.bookerId ? (
             <View style={styles.bookerRow}>
-              <View style={styles.bookerDot} />
+              <View style={styles.bookerIconCircle}>
+                <Ionicons name="checkmark-circle" size={18} color={colors.primary} />
+              </View>
               <Text style={styles.bookerText}>
                 {t('fare.bookerAssigned', {
                   name: bookerMember?.user.fullName ?? 'RideMate',
@@ -137,6 +140,7 @@ export function FareSplitScreen({ route, navigation }: Props) {
               {(trip.status === 'open' || trip.status === 'full') && myMember ? (
                 <Button
                   title={t('fare.claimBooker')}
+                  icon="hand-left-outline"
                   loading={actions.claimBooker.isPending}
                   onPress={() => void runAction(() => actions.claimBooker.mutateAsync())}
                 />
@@ -171,6 +175,7 @@ export function FareSplitScreen({ route, navigation }: Props) {
             ) : null}
             <Button
               title={t('fare.updateFare')}
+              icon="calculator-outline"
               loading={actions.setFare.isPending}
               disabled={!preview}
               onPress={() => void runAction(() => actions.setFare.mutateAsync(parsedFare))}
@@ -216,11 +221,13 @@ export function FareSplitScreen({ route, navigation }: Props) {
             {(trip.status === 'open' || trip.status === 'full') && myMember ? (
               myMember.shareConfirmed ? (
                 <View style={styles.confirmedBanner}>
+                  <Ionicons name="checkmark-circle" size={18} color={colors.success} />
                   <Text style={styles.confirmedText}>{t('fare.shareConfirmedBadge')}</Text>
                 </View>
               ) : (
                 <Button
                   title={t('fare.confirmShare')}
+                  icon="checkmark-circle-outline"
                   loading={actions.confirmShare.isPending}
                   onPress={() => void runAction(() => actions.confirmShare.mutateAsync())}
                   style={styles.topMargin}
@@ -263,6 +270,7 @@ export function FareSplitScreen({ route, navigation }: Props) {
             <Text style={styles.ruleHint}>{t('fare.markBookedHint')}</Text>
             <Button
               title={t('fare.markBooked')}
+              icon="car-sport"
               disabled={!allConfirmed}
               loading={actions.markBooked.isPending}
               onPress={() =>
@@ -392,6 +400,7 @@ export function FareSplitScreen({ route, navigation }: Props) {
             {(isBooker || isCreator) && trip.status === 'booked' ? (
               <Button
                 title={t('fare.markCompleted')}
+                icon="checkmark-done"
                 loading={actions.completeTrip.isPending}
                 onPress={() =>
                   void runAction(async () => {
@@ -431,15 +440,16 @@ const styles = StyleSheet.create({
   },
   stepPill: {
     flex: 1,
-    minHeight: 36,
-    borderRadius: radius.md,
+    minHeight: 38,
+    borderRadius: radius.full,
     backgroundColor: colors.surfaceMuted,
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: 4,
   },
   stepPillDone: {
-    backgroundColor: colors.primaryLight,
+    backgroundColor: colors.primary,
+    ...shadows.sm,
   },
   stepText: {
     fontSize: 11,
@@ -447,8 +457,8 @@ const styles = StyleSheet.create({
     color: colors.textSecondary,
   },
   stepTextDone: {
-    color: colors.primaryDark,
-    fontWeight: '700',
+    color: colors.white,
+    fontWeight: '800',
   },
   card: {
     backgroundColor: colors.surface,
@@ -456,6 +466,7 @@ const styles = StyleSheet.create({
     padding: spacing.lg,
     borderWidth: 1,
     borderColor: colors.border,
+    ...shadows.sm,
   },
   colGap: {
     gap: spacing.sm,
@@ -465,14 +476,17 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: spacing.sm,
   },
-  bookerDot: {
-    width: 10,
-    height: 10,
-    borderRadius: 5,
-    backgroundColor: colors.primary,
+  bookerIconCircle: {
+    width: 30,
+    height: 30,
+    borderRadius: 15,
+    backgroundColor: colors.primaryLight,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   bookerText: {
-    fontSize: 16,
+    flex: 1,
+    fontSize: 15,
     fontWeight: '700',
     color: colors.primaryDark,
   },
@@ -500,7 +514,7 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   previewVal: {
-    fontSize: 17,
+    fontSize: 18,
     fontWeight: '800',
     color: colors.primaryDark,
   },
@@ -510,7 +524,7 @@ const styles = StyleSheet.create({
   },
   sectionTitle: {
     fontSize: 16,
-    fontWeight: '700',
+    fontWeight: '800',
     color: colors.text,
     marginBottom: spacing.md,
   },
@@ -546,7 +560,7 @@ const styles = StyleSheet.create({
   },
   memberName: {
     fontSize: 14,
-    fontWeight: '600',
+    fontWeight: '700',
     color: colors.text,
   },
   confirmMeta: {
@@ -555,7 +569,7 @@ const styles = StyleSheet.create({
   },
   metaConfirmed: {
     color: colors.success,
-    fontWeight: '600',
+    fontWeight: '700',
   },
   shareAmount: {
     fontSize: 15,
@@ -563,11 +577,14 @@ const styles = StyleSheet.create({
     color: colors.primaryDark,
   },
   confirmedBanner: {
+    flexDirection: 'row',
+    gap: 6,
     marginTop: spacing.md,
     backgroundColor: colors.successLight,
     padding: spacing.md,
     borderRadius: radius.md,
     alignItems: 'center',
+    justifyContent: 'center',
   },
   confirmedText: {
     color: colors.success,

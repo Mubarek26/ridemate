@@ -1,3 +1,4 @@
+import { Ionicons } from '@expo/vector-icons';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import React, { useState } from 'react';
@@ -12,7 +13,7 @@ import { Button } from '../../components/Button';
 import { Input } from '../../components/Input';
 import { AuthStackParamList } from '../../navigation/types';
 import { useAuthStore } from '../../store/authStore';
-import { colors, radius, spacing } from '../../theme';
+import { colors, radius, shadows, spacing } from '../../theme';
 import { normalizeEthiopianPhoneInput } from '../../utils/format';
 
 type Props = NativeStackScreenProps<AuthStackParamList, 'PhoneEntry'>;
@@ -62,14 +63,15 @@ export function PhoneEntryScreen({ navigation }: Props) {
   };
 
   return (
-    <SafeAreaView style={styles.safe}>
+    <SafeAreaView style={styles.safe} edges={['bottom']}>
       <KeyboardAvoidingView
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
         style={styles.container}
       >
         <View>
           <View style={styles.badge}>
-            <Text style={styles.badgeText}>🇪🇹 +251</Text>
+            <Ionicons name="call-outline" size={14} color={colors.primaryDark} />
+            <Text style={styles.badgeText}>Ethiopia (+251)</Text>
           </View>
           <Text style={styles.title}>{t('auth.phoneTitle')}</Text>
           <Text style={styles.subtitle}>
@@ -97,6 +99,7 @@ export function PhoneEntryScreen({ navigation }: Props) {
 
         <Button
           title={requireOtp ? t('auth.sendOtp') : t('common.continue')}
+          icon="arrow-forward"
           loading={requestOtp.isPending || phoneLogin.isPending}
           onPress={() => void handleSubmit(onSubmit)()}
         />
@@ -117,11 +120,16 @@ const styles = StyleSheet.create({
   },
   badge: {
     alignSelf: 'flex-start',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
     backgroundColor: colors.primaryLight,
     paddingHorizontal: spacing.md,
-    paddingVertical: 6,
+    paddingVertical: 7,
     borderRadius: radius.full,
     marginBottom: spacing.md,
+    borderWidth: 1,
+    borderColor: '#CBE7DC',
   },
   badgeText: {
     color: colors.primaryDark,
@@ -129,9 +137,10 @@ const styles = StyleSheet.create({
     fontSize: 13,
   },
   title: {
-    fontSize: 25,
+    fontSize: 27,
     fontWeight: '800',
     color: colors.text,
+    letterSpacing: -0.3,
     marginBottom: spacing.xs,
   },
   subtitle: {
@@ -146,5 +155,6 @@ const styles = StyleSheet.create({
     padding: spacing.lg,
     borderWidth: 1,
     borderColor: colors.border,
+    ...shadows.sm,
   },
 });

@@ -1,3 +1,4 @@
+import { Ionicons } from '@expo/vector-icons';
 import { BottomTabScreenProps } from '@react-navigation/bottom-tabs';
 import { CompositeScreenProps } from '@react-navigation/native';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
@@ -28,7 +29,7 @@ import { TripCard } from '../../components/TripCard';
 import { MainTabParamList, RootStackParamList } from '../../navigation/types';
 import { useAuthStore } from '../../store/authStore';
 import { useLocationDraftStore } from '../../store/locationDraftStore';
-import { colors, radius, spacing, touchTarget } from '../../theme';
+import { colors, radius, shadows, spacing, touchTarget } from '../../theme';
 import { formatDateTime } from '../../utils/format';
 
 type Props = CompositeScreenProps<
@@ -139,26 +140,36 @@ export function FindScreen({ navigation, route }: Props) {
       <View style={styles.header}>
         <Text style={styles.title}>{t('find.title')}</Text>
         <View style={styles.toggleRow}>
-          {(['list', 'map'] as const).map((mode) => (
-            <TouchableOpacity
-              key={mode}
-              onPress={() => setViewMode(mode)}
-              style={[styles.toggleBtn, viewMode === mode && styles.toggleBtnActive]}
-            >
-              <Text style={[styles.toggleText, viewMode === mode && styles.toggleTextActive]}>
-                {mode === 'list' ? t('find.listView') : t('find.mapView')}
-              </Text>
-            </TouchableOpacity>
-          ))}
+          {(['list', 'map'] as const).map((mode) => {
+            const active = viewMode === mode;
+            return (
+              <TouchableOpacity
+                key={mode}
+                onPress={() => setViewMode(mode)}
+                style={[styles.toggleBtn, active && styles.toggleBtnActive]}
+              >
+                <Ionicons
+                  name={mode === 'list' ? 'list-outline' : 'map-outline'}
+                  size={15}
+                  color={active ? colors.primaryDark : colors.textSecondary}
+                />
+                <Text style={[styles.toggleText, active && styles.toggleTextActive]}>
+                  {mode === 'list' ? t('find.listView') : t('find.mapView')}
+                </Text>
+              </TouchableOpacity>
+            );
+          })}
         </View>
       </View>
 
       <View style={styles.filtersBox}>
         <View style={styles.routeCard}>
           <View style={styles.routeRail}>
-            <View style={[styles.railDot, styles.railPickup]} />
+            <View style={styles.pickupOuter}>
+              <View style={styles.pickupInner} />
+            </View>
             <View style={styles.railLine} />
-            <View style={[styles.railDot, styles.railDest]} />
+            <Ionicons name="location" size={15} color={colors.accent} />
           </View>
           <View style={styles.routeInputs}>
             <TouchableOpacity
@@ -175,6 +186,7 @@ export function FindScreen({ navigation, route }: Props) {
               <Text style={searchPickup ? styles.locBtnText : styles.locPlaceholder} numberOfLines={1}>
                 {searchPickup?.label ?? t('home.fromPlaceholder')}
               </Text>
+              <Ionicons name="chevron-forward" size={15} color={colors.textMuted} />
             </TouchableOpacity>
             <TouchableOpacity
               style={styles.locBtn}
@@ -190,11 +202,12 @@ export function FindScreen({ navigation, route }: Props) {
               <Text style={searchDest ? styles.locBtnText : styles.locPlaceholder} numberOfLines={1}>
                 {searchDest?.label ?? t('home.toPlaceholder')}
               </Text>
+              <Ionicons name="chevron-forward" size={15} color={colors.textMuted} />
             </TouchableOpacity>
           </View>
           {searchPickup || searchDest ? (
             <TouchableOpacity onPress={handleSwap} style={styles.swapBtn}>
-              <Text style={styles.swapText}>⇅</Text>
+              <Ionicons name="swap-vertical" size={18} color={colors.primaryDark} />
             </TouchableOpacity>
           ) : null}
         </View>
@@ -205,15 +218,15 @@ export function FindScreen({ navigation, route }: Props) {
           contentContainerStyle={styles.filterChips}
         >
           <TouchableOpacity style={styles.chip} onPress={() => setShowTimePicker(true)}>
-            <Text style={styles.chipText}>
-              🕒 {formatDateTime(departAt.toISOString(), i18n.language)}
-            </Text>
+            <Ionicons name="time-outline" size={14} color={colors.primaryDark} />
+            <Text style={styles.chipText}>{formatDateTime(departAt.toISOString(), i18n.language)}</Text>
           </TouchableOpacity>
 
           <TouchableOpacity
             style={styles.chip}
             onPress={() => setTimeWindowMinutes((w) => (w === 30 ? 60 : w === 60 ? 120 : 30))}
           >
+            <Ionicons name="hourglass-outline" size={14} color={colors.primaryDark} />
             <Text style={styles.chipText}>±{timeWindowMinutes}m</Text>
           </TouchableOpacity>
 
@@ -221,6 +234,7 @@ export function FindScreen({ navigation, route }: Props) {
             style={styles.chip}
             onPress={() => setSeats((s) => (s >= 3 ? 1 : s + 1))}
           >
+            <Ionicons name="people-outline" size={14} color={colors.primaryDark} />
             <Text style={styles.chipText}>
               {t('find.seatsNeeded')}: {seats}
             </Text>
@@ -245,6 +259,11 @@ export function FindScreen({ navigation, route }: Props) {
               }}
               disabled={createAlert.isPending}
             >
+              <Ionicons
+                name={isWatchingRoute || alertSavedNotice ? 'checkmark-circle' : 'notifications-outline'}
+                size={14}
+                color={colors.primaryDark}
+              />
               <Text
                 style={[
                   styles.chipText,
@@ -252,8 +271,8 @@ export function FindScreen({ navigation, route }: Props) {
                 ]}
               >
                 {isWatchingRoute || alertSavedNotice
-                  ? `✓ ${t('commute.watchingRoute')}`
-                  : `🔔 ${t('commute.notifyRouteBtn')}`}
+                  ? t('commute.watchingRoute')
+                  : t('commute.notifyRouteBtn')}
               </Text>
             </TouchableOpacity>
           ) : null}
@@ -278,7 +297,7 @@ export function FindScreen({ navigation, route }: Props) {
         <View style={styles.centerBox}>
           <View style={styles.emptyCard}>
             <View style={styles.emptyIconCircle}>
-              <Text style={styles.emptyIcon}>⌖</Text>
+              <Ionicons name="compass-outline" size={28} color={colors.primary} />
             </View>
             <Text style={styles.centerText}>{t('find.searchPrompt')}</Text>
           </View>
@@ -290,8 +309,8 @@ export function FindScreen({ navigation, route }: Props) {
       ) : query.isError && results.length === 0 ? (
         <View style={styles.centerBox}>
           <View style={styles.emptyCard}>
-            <View style={styles.emptyIconCircle}>
-              <Text style={styles.emptyIcon}>⚠️</Text>
+            <View style={[styles.emptyIconCircle, styles.emptyErrorCircle]}>
+              <Ionicons name="alert-circle-outline" size={28} color={colors.danger} />
             </View>
             <Text style={styles.centerText}>
               {getApiErrorMessage(query.error, t('common.errorGeneric'))}
@@ -299,6 +318,7 @@ export function FindScreen({ navigation, route }: Props) {
             <Button
               title={t('common.retry')}
               variant="outline"
+              icon="refresh"
               onPress={() => void query.refetch()}
               style={styles.postBtn}
             />
@@ -341,21 +361,23 @@ export function FindScreen({ navigation, route }: Props) {
           ListEmptyComponent={
             <View style={styles.emptyCard}>
               <View style={styles.emptyIconCircle}>
-                <Text style={styles.emptyIcon}>🚕</Text>
+                <Ionicons name="car-sport-outline" size={28} color={colors.primary} />
               </View>
               <Text style={styles.emptyTitle}>{t('find.emptyTitle')}</Text>
               <Text style={styles.centerText}>{t('find.emptySubtitle')}</Text>
               <Button
                 title={t('find.postOwnTrip')}
+                icon="add-circle-outline"
                 onPress={() => navigation.navigate('PostTrip')}
                 style={styles.postBtn}
               />
               <Button
                 title={
                   isWatchingRoute || alertSavedNotice
-                    ? `✓ ${t('commute.watchingRoute')}`
-                    : `🔔 ${t('commute.notifyRouteBtn')}`
+                    ? t('commute.watchingRoute')
+                    : t('commute.notifyRouteBtn')
                 }
+                icon={isWatchingRoute || alertSavedNotice ? 'checkmark-circle' : 'notifications-outline'}
                 variant="outline"
                 loading={createAlert.isPending}
                 onPress={() => {
@@ -381,7 +403,7 @@ export function FindScreen({ navigation, route }: Props) {
 const styles = StyleSheet.create({
   safe: {
     flex: 1,
-    backgroundColor: colors.background,
+    backgroundColor: colors.surface,
   },
   header: {
     flexDirection: 'row',
@@ -392,27 +414,32 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
   },
   title: {
-    fontSize: 22,
+    fontSize: 23,
     fontWeight: '800',
     color: colors.text,
+    letterSpacing: -0.3,
   },
   toggleRow: {
     flexDirection: 'row',
     backgroundColor: colors.surfaceMuted,
-    borderRadius: radius.md,
+    borderRadius: radius.full,
     padding: 3,
   },
   toggleBtn: {
-    minHeight: 36,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    minHeight: 34,
     paddingHorizontal: spacing.md,
     justifyContent: 'center',
-    borderRadius: radius.sm,
+    borderRadius: radius.full,
   },
   toggleBtnActive: {
     backgroundColor: colors.surface,
+    ...shadows.sm,
   },
   toggleText: {
-    fontSize: 13,
+    fontSize: 12,
     fontWeight: '600',
     color: colors.textSecondary,
   },
@@ -433,32 +460,35 @@ const styles = StyleSheet.create({
     marginBottom: spacing.sm,
   },
   routeRail: {
+    width: 18,
     alignItems: 'center',
     justifyContent: 'space-between',
-    height: 64,
+    height: 66,
     marginRight: spacing.sm,
   },
-  railDot: {
-    width: 9,
-    height: 9,
-    borderRadius: 5,
+  pickupOuter: {
+    width: 13,
+    height: 13,
+    borderRadius: 7,
+    backgroundColor: colors.primaryLight,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
-  railPickup: {
+  pickupInner: {
+    width: 7,
+    height: 7,
+    borderRadius: 4,
     backgroundColor: colors.primary,
   },
   railLine: {
     width: 2,
     flex: 1,
-    backgroundColor: colors.border,
+    backgroundColor: colors.borderStrong,
     marginVertical: 2,
-  },
-  railDest: {
-    backgroundColor: colors.accent,
-    borderRadius: 2,
   },
   routeInputs: {
     flex: 1,
-    gap: spacing.xs,
+    gap: spacing.xs + 2,
   },
   locBtn: {
     minHeight: touchTarget.minHeight,
@@ -467,14 +497,19 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
     borderRadius: radius.md,
     paddingHorizontal: spacing.md,
-    justifyContent: 'center',
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: spacing.sm,
   },
   locBtnText: {
+    flex: 1,
     fontSize: 14,
-    fontWeight: '600',
+    fontWeight: '700',
     color: colors.text,
   },
   locPlaceholder: {
+    flex: 1,
     fontSize: 14,
     color: colors.textMuted,
   },
@@ -483,14 +518,9 @@ const styles = StyleSheet.create({
     minHeight: touchTarget.minHeight,
     marginLeft: spacing.xs,
     borderRadius: radius.full,
-    backgroundColor: colors.surfaceMuted,
+    backgroundColor: colors.primaryLight,
     alignItems: 'center',
     justifyContent: 'center',
-  },
-  swapText: {
-    fontSize: 17,
-    fontWeight: '700',
-    color: colors.primaryDark,
   },
   filterChips: {
     flexDirection: 'row',
@@ -498,13 +528,15 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   chip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
     minHeight: 38,
     backgroundColor: colors.background,
     borderWidth: 1,
     borderColor: colors.border,
     borderRadius: radius.full,
     paddingHorizontal: spacing.md,
-    justifyContent: 'center',
   },
   switchChip: {
     flexDirection: 'row',
@@ -517,50 +549,55 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.md,
   },
   chipText: {
-    fontSize: 13,
-    fontWeight: '600',
+    fontSize: 12,
+    fontWeight: '700',
     color: colors.text,
   },
   resultsHeader: {
-    fontSize: 13,
-    fontWeight: '700',
+    fontSize: 12,
+    fontWeight: '800',
     color: colors.textSecondary,
+    textTransform: 'uppercase',
+    letterSpacing: 0.4,
     marginBottom: spacing.sm,
   },
   listContent: {
     padding: spacing.lg,
+    backgroundColor: colors.background,
+    flexGrow: 1,
   },
   centerBox: {
     flex: 1,
     padding: spacing.xl,
     alignItems: 'center',
     justifyContent: 'center',
+    backgroundColor: colors.background,
   },
   emptyCard: {
     width: '100%',
     backgroundColor: colors.surface,
-    borderRadius: radius.lg,
+    borderRadius: radius.xl,
     padding: spacing.xl,
     borderWidth: 1,
     borderColor: colors.border,
     alignItems: 'center',
+    ...shadows.sm,
   },
   emptyIconCircle: {
-    width: 52,
-    height: 52,
-    borderRadius: 26,
+    width: 58,
+    height: 58,
+    borderRadius: 29,
     backgroundColor: colors.primaryLight,
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: spacing.md,
   },
-  emptyIcon: {
-    fontSize: 22,
-    color: colors.primaryDark,
+  emptyErrorCircle: {
+    backgroundColor: colors.dangerLight,
   },
   emptyTitle: {
-    fontSize: 17,
-    fontWeight: '700',
+    fontSize: 18,
+    fontWeight: '800',
     color: colors.text,
     marginBottom: spacing.xs,
   },
@@ -568,10 +605,11 @@ const styles = StyleSheet.create({
     fontSize: 14,
     color: colors.textSecondary,
     textAlign: 'center',
+    lineHeight: 20,
   },
   postBtn: {
     marginTop: spacing.lg,
-    minWidth: 180,
+    minWidth: 200,
   },
   watchEmptyBtn: {
     marginTop: spacing.sm,

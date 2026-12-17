@@ -1,7 +1,8 @@
+import { Ionicons } from '@expo/vector-icons';
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
-import { colors, radius, spacing } from '../theme';
+import { colors, radius, shadows, spacing } from '../theme';
 import { SearchTripResult, TripDetail } from '../types/api';
 import { formatDateTime, formatDistance, formatEtb } from '../utils/format';
 import { Avatar } from './Avatar';
@@ -19,31 +20,42 @@ export function TripCard({ trip, onPress }: TripCardProps) {
   return (
     <TouchableOpacity
       onPress={onPress}
-      activeOpacity={0.85}
+      activeOpacity={0.86}
       style={styles.card}
       accessibilityRole="button"
     >
       <View style={styles.headerRow}>
         <View style={styles.timePill}>
+          <Ionicons name="time-outline" size={14} color={colors.primaryDark} />
           <Text style={styles.timeText}>{formatDateTime(trip.departAt, i18n.language)}</Text>
         </View>
         <View style={styles.badges}>
           {trip.womenOnly ? (
             <View style={styles.womenBadge}>
+              <Ionicons name="shield-checkmark" size={12} color={colors.accentDark} />
               <Text style={styles.womenBadgeText}>{t('common.womenOnly')}</Text>
             </View>
           ) : null}
-          <View style={styles.seatBadge}>
-            <Text style={styles.seatBadgeText}>{t('common.seatsLeft', { count: seatsLeft })}</Text>
+          <View style={[styles.seatBadge, seatsLeft === 0 && styles.seatBadgeFull]}>
+            <Ionicons
+              name="people"
+              size={12}
+              color={seatsLeft === 0 ? colors.textSecondary : colors.primaryDark}
+            />
+            <Text style={[styles.seatBadgeText, seatsLeft === 0 && styles.seatBadgeFullText]}>
+              {t('common.seatsLeft', { count: seatsLeft })}
+            </Text>
           </View>
         </View>
       </View>
 
       <View style={styles.routeBlock}>
         <View style={styles.routeRail}>
-          <View style={[styles.dot, styles.pickupDot]} />
+          <View style={styles.pickupOuter}>
+            <View style={styles.pickupInner} />
+          </View>
           <View style={styles.connectorLine} />
-          <View style={[styles.dot, styles.destDot]} />
+          <Ionicons name="location" size={15} color={colors.accent} />
         </View>
         <View style={styles.routeLabels}>
           <Text style={styles.placeText} numberOfLines={1}>
@@ -56,45 +68,56 @@ export function TripCard({ trip, onPress }: TripCardProps) {
       </View>
 
       {hasDistance && (trip.pickupDistanceM > 0 || trip.destDistanceM > 0) ? (
-        <Text style={styles.distanceText}>
-          {t('find.pickupDistance', { distance: formatDistance(trip.pickupDistanceM) })}
-          {trip.destDistanceM > 0
-            ? ` · ${t('find.destDistance', { distance: formatDistance(trip.destDistanceM) })}`
-            : ''}
-        </Text>
+        <View style={styles.distanceRow}>
+          <Ionicons name="walk-outline" size={13} color={colors.textMuted} />
+          <Text style={styles.distanceText} numberOfLines={1}>
+            {t('find.pickupDistance', { distance: formatDistance(trip.pickupDistanceM) })}
+            {trip.destDistanceM > 0
+              ? ` · ${t('find.destDistance', { distance: formatDistance(trip.destDistanceM) })}`
+              : ''}
+          </Text>
+        </View>
       ) : null}
 
       <View style={styles.divider} />
 
       <View style={styles.footerRow}>
         <View style={styles.creatorRow}>
-          <Avatar name={trip.creator.fullName} uri={trip.creator.avatarUrl} size={36} />
+          <Avatar name={trip.creator.fullName} uri={trip.creator.avatarUrl} size={38} />
           <View style={styles.creatorMeta}>
             <Text style={styles.creatorName} numberOfLines={1}>
               {trip.creator.fullName ?? 'RideMate'}
             </Text>
-            <Text style={styles.creatorStats}>
-              ★{' '}
-              {trip.creator.ratingCount > 0
-                ? trip.creator.ratingAvg.toFixed(1)
-                : t('common.ratingNew')}{' '}
-              · {t('common.tripsCompleted', { count: trip.creator.tripsCompleted })} ·{' '}
-              {t('common.noShows', { count: trip.creator.noShowCount })}
-            </Text>
+            <View style={styles.creatorStatsRow}>
+              <Ionicons name="star" size={12} color={colors.accent} />
+              <Text style={styles.creatorStats} numberOfLines={1}>
+                {trip.creator.ratingCount > 0
+                  ? trip.creator.ratingAvg.toFixed(1)
+                  : t('common.ratingNew')}{' '}
+                · {t('common.tripsCompleted', { count: trip.creator.tripsCompleted })}
+                {trip.creator.noShowCount > 0
+                  ? ` · ${t('common.noShows', { count: trip.creator.noShowCount })}`
+                  : ''}
+              </Text>
+            </View>
           </View>
         </View>
 
-        {trip.finalFareEtb || trip.estimatedFareEtb ? (
-          <View style={styles.farePill}>
-            <Text style={styles.fareText}>
-              ~{formatEtb(trip.finalFareEtb ?? trip.estimatedFareEtb ?? 0)}
-            </Text>
-          </View>
-        ) : null}
+        <View style={styles.fareGroup}>
+          {trip.finalFareEtb || trip.estimatedFareEtb ? (
+            <View style={styles.farePill}>
+              <Text style={styles.fareText}>
+                ~{formatEtb(trip.finalFareEtb ?? trip.estimatedFareEtb ?? 0)}
+              </Text>
+            </View>
+          ) : null}
+          <Ionicons name="chevron-forward" size={16} color={colors.textMuted} />
+        </View>
       </View>
 
       {trip.creator.isFlagged ? (
         <View style={styles.flagBanner}>
+          <Ionicons name="warning-outline" size={15} color={colors.danger} />
           <Text style={styles.flagText}>{t('common.flaggedWarning')}</Text>
         </View>
       ) : null}
@@ -110,54 +133,70 @@ const styles = StyleSheet.create({
     marginBottom: spacing.md,
     borderWidth: 1,
     borderColor: colors.border,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.05,
-    shadowRadius: 6,
-    elevation: 2,
+    ...shadows.sm,
   },
   headerRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
     marginBottom: spacing.md,
+    gap: spacing.sm,
   },
   timePill: {
-    backgroundColor: colors.surfaceMuted,
-    paddingHorizontal: spacing.sm,
-    paddingVertical: 4,
-    borderRadius: radius.sm,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    backgroundColor: colors.primarySoft,
+    paddingHorizontal: spacing.sm + 2,
+    paddingVertical: 5,
+    borderRadius: radius.full,
+    borderWidth: 1,
+    borderColor: '#CBE7DC',
   },
   timeText: {
-    fontSize: 13,
+    fontSize: 12,
     fontWeight: '700',
     color: colors.primaryDark,
   },
   badges: {
     flexDirection: 'row',
+    alignItems: 'center',
     gap: spacing.xs,
+    flexShrink: 1,
   },
   womenBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
     backgroundColor: colors.accentLight,
-    paddingHorizontal: spacing.sm,
-    paddingVertical: 4,
+    paddingHorizontal: spacing.sm + 2,
+    paddingVertical: 5,
     borderRadius: radius.full,
   },
   womenBadgeText: {
-    fontSize: 12,
-    fontWeight: '600',
-    color: colors.warning,
+    fontSize: 11,
+    fontWeight: '700',
+    color: colors.accentDark,
   },
   seatBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
     backgroundColor: colors.primaryLight,
-    paddingHorizontal: spacing.sm,
-    paddingVertical: 4,
+    paddingHorizontal: spacing.sm + 2,
+    paddingVertical: 5,
     borderRadius: radius.full,
   },
+  seatBadgeFull: {
+    backgroundColor: colors.surfaceMuted,
+  },
   seatBadgeText: {
-    fontSize: 12,
+    fontSize: 11,
     fontWeight: '700',
     color: colors.primaryDark,
+  },
+  seatBadgeFullText: {
+    color: colors.textSecondary,
   },
   routeBlock: {
     flexDirection: 'row',
@@ -165,44 +204,55 @@ const styles = StyleSheet.create({
     marginBottom: spacing.sm,
   },
   routeRail: {
+    width: 18,
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingVertical: 5,
+    paddingVertical: 3,
     marginRight: spacing.md,
   },
-  dot: {
-    width: 10,
-    height: 10,
-    borderRadius: 5,
+  pickupOuter: {
+    width: 14,
+    height: 14,
+    borderRadius: 7,
+    backgroundColor: colors.primaryLight,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
-  pickupDot: {
+  pickupInner: {
+    width: 8,
+    height: 8,
+    borderRadius: 4,
     backgroundColor: colors.primary,
   },
   connectorLine: {
     width: 2,
     flex: 1,
     minHeight: 14,
-    backgroundColor: colors.border,
+    backgroundColor: colors.borderStrong,
     marginVertical: 2,
-  },
-  destDot: {
-    backgroundColor: colors.accent,
-    borderRadius: 2,
+    borderRadius: 1,
   },
   routeLabels: {
     flex: 1,
     justifyContent: 'space-between',
-    gap: spacing.sm,
+    gap: spacing.sm + 2,
   },
   placeText: {
     fontSize: 15,
-    fontWeight: '600',
+    fontWeight: '700',
     color: colors.text,
+  },
+  distanceRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    marginBottom: spacing.xs,
   },
   distanceText: {
     fontSize: 12,
+    fontWeight: '500',
     color: colors.textMuted,
-    marginBottom: spacing.xs,
+    flex: 1,
   },
   divider: {
     height: 1,
@@ -217,7 +267,7 @@ const styles = StyleSheet.create({
   creatorRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.sm,
+    gap: spacing.sm + 2,
     flex: 1,
   },
   creatorMeta: {
@@ -225,26 +275,41 @@ const styles = StyleSheet.create({
   },
   creatorName: {
     fontSize: 14,
-    fontWeight: '600',
+    fontWeight: '700',
     color: colors.text,
+  },
+  creatorStatsRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    marginTop: 2,
   },
   creatorStats: {
     fontSize: 12,
     color: colors.textSecondary,
+    flex: 1,
   },
-  farePill: {
-    backgroundColor: colors.primaryLight,
-    paddingHorizontal: spacing.md,
-    paddingVertical: 4,
-    borderRadius: radius.md,
+  fareGroup: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs,
     marginLeft: spacing.sm,
   },
+  farePill: {
+    backgroundColor: colors.primaryDark,
+    paddingHorizontal: spacing.md,
+    paddingVertical: 6,
+    borderRadius: radius.full,
+  },
   fareText: {
-    fontSize: 14,
+    fontSize: 13,
     fontWeight: '800',
-    color: colors.primaryDark,
+    color: colors.white,
   },
   flagBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
     marginTop: spacing.sm,
     backgroundColor: colors.dangerLight,
     padding: spacing.sm,
@@ -253,6 +318,7 @@ const styles = StyleSheet.create({
   flagText: {
     fontSize: 12,
     color: colors.danger,
-    fontWeight: '500',
+    fontWeight: '600',
+    flex: 1,
   },
 });

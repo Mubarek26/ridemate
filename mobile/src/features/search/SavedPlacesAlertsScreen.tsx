@@ -1,3 +1,4 @@
+import { Ionicons } from '@expo/vector-icons';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -24,13 +25,25 @@ import { Button } from '../../components/Button';
 import { Input } from '../../components/Input';
 import { RootStackParamList } from '../../navigation/types';
 import { useLocationDraftStore } from '../../store/locationDraftStore';
-import { colors, radius, spacing, touchTarget } from '../../theme';
+import { colors, radius, shadows, spacing, touchTarget } from '../../theme';
 import { SavedPlace, SavedPlaceIcon } from '../../types/api';
-import { getSavedPlaceIconEmoji } from '../../utils/format';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'SavedPlacesAlerts'>;
 
 const ICON_OPTIONS: SavedPlaceIcon[] = ['home', 'work', 'school', 'pin'];
+
+function getSavedPlaceIconName(icon: SavedPlaceIcon | string): keyof typeof Ionicons.glyphMap {
+  switch (icon) {
+    case 'home':
+      return 'home';
+    case 'work':
+      return 'briefcase';
+    case 'school':
+      return 'school';
+    default:
+      return 'location';
+  }
+}
 
 export function SavedPlacesAlertsScreen({ navigation }: Props) {
   const { t } = useTranslation();
@@ -102,7 +115,11 @@ export function SavedPlacesAlertsScreen({ navigation }: Props) {
                     onPress={() => setPlaceIcon(iconKey)}
                     style={[styles.iconChip, active && styles.iconChipActive]}
                   >
-                    <Text style={styles.iconChipText}>{getSavedPlaceIconEmoji(iconKey)}</Text>
+                    <Ionicons
+                      name={getSavedPlaceIconName(iconKey)}
+                      size={19}
+                      color={active ? colors.primaryDark : colors.textSecondary}
+                    />
                   </TouchableOpacity>
                 );
               })}
@@ -127,16 +144,22 @@ export function SavedPlacesAlertsScreen({ navigation }: Props) {
                 })
               }
             >
+              <Ionicons
+                name="location-outline"
+                size={16}
+                color={savedPlaceDraft ? colors.primaryDark : colors.textMuted}
+              />
               <Text
                 style={savedPlaceDraft ? styles.pickBtnTextActive : styles.pickBtnText}
                 numberOfLines={1}
               >
-                {savedPlaceDraft ? `📍 ${savedPlaceDraft.label}` : t('commute.pickLocationFirst')}
+                {savedPlaceDraft ? savedPlaceDraft.label : t('commute.pickLocationFirst')}
               </Text>
             </TouchableOpacity>
 
             <Button
               title={t('commute.savePlace')}
+              icon="bookmark-outline"
               disabled={!savedPlaceDraft || createPlace.isPending}
               loading={createPlace.isPending}
               onPress={() => void handleSavePlace()}
@@ -155,7 +178,13 @@ export function SavedPlacesAlertsScreen({ navigation }: Props) {
                     style={styles.rowMain}
                     onPress={() => handleUseSavedPlace(place)}
                   >
-                    <Text style={styles.rowIcon}>{getSavedPlaceIconEmoji(place.icon)}</Text>
+                    <View style={styles.placeIconCircle}>
+                      <Ionicons
+                        name={getSavedPlaceIconName(place.icon)}
+                        size={17}
+                        color={colors.primaryDark}
+                      />
+                    </View>
                     <View style={styles.rowTextCol}>
                       <Text style={styles.rowTitle}>{place.name}</Text>
                       <Text style={styles.rowSub} numberOfLines={1}>
@@ -253,17 +282,18 @@ const styles = StyleSheet.create({
   errorText: { color: colors.danger, fontSize: 13, fontWeight: '600' },
   card: {
     backgroundColor: colors.surface,
-    borderRadius: radius.lg,
+    borderRadius: radius.xl,
     padding: spacing.lg,
     borderWidth: 1,
     borderColor: colors.border,
     gap: spacing.md,
+    ...shadows.sm,
   },
   sectionTitle: { fontSize: 18, fontWeight: '800', color: colors.text },
   sectionSub: { fontSize: 13, color: colors.textSecondary, marginTop: -6 },
   addBox: {
     backgroundColor: colors.background,
-    borderRadius: radius.md,
+    borderRadius: radius.lg,
     padding: spacing.md,
     gap: spacing.sm,
     borderWidth: 1,
@@ -274,7 +304,7 @@ const styles = StyleSheet.create({
     width: 44,
     height: 44,
     borderRadius: radius.md,
-    borderWidth: 1,
+    borderWidth: 1.5,
     borderColor: colors.border,
     backgroundColor: colors.surface,
     alignItems: 'center',
@@ -284,7 +314,6 @@ const styles = StyleSheet.create({
     borderColor: colors.primary,
     backgroundColor: colors.primaryLight,
   },
-  iconChipText: { fontSize: 20 },
   pickBtn: {
     minHeight: touchTarget.minHeight,
     borderRadius: radius.md,
@@ -292,10 +321,12 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
     backgroundColor: colors.surface,
     paddingHorizontal: spacing.md,
-    justifyContent: 'center',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
   },
-  pickBtnText: { fontSize: 14, color: colors.textMuted },
-  pickBtnTextActive: { fontSize: 14, color: colors.text, fontWeight: '600' },
+  pickBtnText: { flex: 1, fontSize: 14, color: colors.textMuted },
+  pickBtnTextActive: { flex: 1, fontSize: 14, color: colors.text, fontWeight: '600' },
   loader: { marginVertical: spacing.md },
   emptyText: { fontSize: 13, color: colors.textMuted, lineHeight: 19 },
   itemsList: { gap: spacing.sm },
@@ -310,8 +341,15 @@ const styles = StyleSheet.create({
     backgroundColor: colors.background,
     gap: spacing.sm,
   },
-  rowMain: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
-  rowIcon: { fontSize: 20 },
+  rowMain: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: spacing.sm + 2 },
+  placeIconCircle: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    backgroundColor: colors.primaryLight,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   rowTextCol: { flex: 1 },
   rowTitle: { fontSize: 14, fontWeight: '700', color: colors.text },
   rowSub: { fontSize: 12, color: colors.textSecondary, marginTop: 2 },
@@ -334,7 +372,7 @@ const styles = StyleSheet.create({
   searchNowBtn: {
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.xs + 2,
-    borderRadius: radius.md,
+    borderRadius: radius.full,
     backgroundColor: colors.primaryLight,
   },
   searchNowText: { fontSize: 12, fontWeight: '700', color: colors.primaryDark },

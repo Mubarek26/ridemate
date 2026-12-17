@@ -1,3 +1,4 @@
+import { Ionicons } from '@expo/vector-icons';
 import React from 'react';
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { colors, spacing, touchTarget } from '../theme';
@@ -14,7 +15,7 @@ export function RatingStars({ value, onChange, size = 20 }: RatingStarsProps) {
   if (!onChange) {
     return (
       <View style={styles.row}>
-        <Text style={[styles.starFilled, { fontSize: size }]}>★</Text>
+        <Ionicons name="star" size={size} color={colors.accent} />
         <Text style={styles.valueText}>{value > 0 ? value.toFixed(1) : '—'}</Text>
       </View>
     );
@@ -22,24 +23,24 @@ export function RatingStars({ value, onChange, size = 20 }: RatingStarsProps) {
 
   return (
     <View style={styles.row}>
-      {stars.map((star) => (
-        <TouchableOpacity
-          key={star}
-          onPress={() => onChange(star)}
-          style={styles.starButton}
-          accessibilityRole="button"
-          accessibilityLabel={`${star} stars`}
-        >
-          <Text
-            style={[
-              star <= value ? styles.starFilled : styles.starEmpty,
-              { fontSize: size + 8 },
-            ]}
+      {stars.map((star) => {
+        const filled = star <= value;
+        return (
+          <TouchableOpacity
+            key={star}
+            onPress={() => onChange(star)}
+            style={styles.starButton}
+            accessibilityRole="button"
+            accessibilityLabel={`${star} stars`}
           >
-            ★
-          </Text>
-        </TouchableOpacity>
-      ))}
+            <Ionicons
+              name={filled ? 'star' : 'star-outline'}
+              size={size + 8}
+              color={filled ? colors.accent : colors.borderStrong}
+            />
+          </TouchableOpacity>
+        );
+      })}
     </View>
   );
 }
@@ -55,16 +56,10 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  starFilled: {
-    color: colors.accent,
-  },
-  starEmpty: {
-    color: colors.border,
-  },
   valueText: {
     marginLeft: spacing.xs,
     fontSize: 14,
-    fontWeight: '600',
+    fontWeight: '700',
     color: colors.text,
   },
 });

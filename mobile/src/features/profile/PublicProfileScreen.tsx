@@ -1,3 +1,4 @@
+import { Ionicons } from '@expo/vector-icons';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useQueryClient } from '@tanstack/react-query';
 import React from 'react';
@@ -10,7 +11,7 @@ import { Avatar } from '../../components/Avatar';
 import { Button } from '../../components/Button';
 import { RootStackParamList } from '../../navigation/types';
 import { useAuthStore } from '../../store/authStore';
-import { colors, radius, spacing } from '../../theme';
+import { colors, radius, shadows, spacing } from '../../theme';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'PublicProfile'>;
 
@@ -50,7 +51,12 @@ export function PublicProfileScreen({ route, navigation }: Props) {
     <SafeAreaView style={styles.safe} edges={['bottom']}>
       <ScrollView contentContainerStyle={styles.container}>
         <View style={styles.card}>
-          <Avatar name={profile.fullName} uri={profile.avatarUrl} size={80} />
+          <Avatar
+            name={profile.fullName}
+            uri={profile.avatarUrl}
+            size={84}
+            ringColor={colors.primaryLight}
+          />
           <Text style={styles.name}>{profile.fullName ?? 'RideMate'}</Text>
           <Text style={styles.phone}>{profile.phone}</Text>
           {!profile.phoneVisible ? (
@@ -59,19 +65,28 @@ export function PublicProfileScreen({ route, navigation }: Props) {
 
           <View style={styles.statsCard}>
             <View style={styles.statCol}>
-              <Text style={styles.statValue}>
-                ★ {profile.ratingCount > 0 ? profile.ratingAvg.toFixed(1) : t('common.ratingNew')}
-              </Text>
+              <View style={styles.statValRow}>
+                <Ionicons name="star" size={15} color={colors.accent} />
+                <Text style={styles.statValue}>
+                  {profile.ratingCount > 0 ? profile.ratingAvg.toFixed(1) : t('common.ratingNew')}
+                </Text>
+              </View>
               <Text style={styles.statLabel}>{t('profile.ratingStat')}</Text>
             </View>
             <View style={styles.statDivider} />
             <View style={styles.statCol}>
-              <Text style={styles.statValue}>{profile.tripsCompleted}</Text>
+              <View style={styles.statValRow}>
+                <Ionicons name="car-sport" size={15} color={colors.primary} />
+                <Text style={styles.statValue}>{profile.tripsCompleted}</Text>
+              </View>
               <Text style={styles.statLabel}>{t('profile.tripsStat')}</Text>
             </View>
             <View style={styles.statDivider} />
             <View style={styles.statCol}>
-              <Text style={styles.statValue}>{profile.noShowCount}</Text>
+              <View style={styles.statValRow}>
+                <Ionicons name="alert-circle-outline" size={15} color={colors.textMuted} />
+                <Text style={styles.statValue}>{profile.noShowCount}</Text>
+              </View>
               <Text style={styles.statLabel}>{t('profile.noShowsStat')}</Text>
             </View>
           </View>
@@ -85,7 +100,8 @@ export function PublicProfileScreen({ route, navigation }: Props) {
 
         {profile.phoneVisible && profile.id !== me?.id ? (
           <Button
-            title={`📞 ${t('chat.call')} ${profile.phone}`}
+            title={`${t('chat.call')} ${profile.phone}`}
+            icon="call"
             onPress={() => void Linking.openURL(`tel:${profile.phone}`)}
           />
         ) : null}
@@ -94,6 +110,7 @@ export function PublicProfileScreen({ route, navigation }: Props) {
           <>
             <Button
               title={t('profile.report')}
+              icon="flag-outline"
               variant="outline"
               onPress={() =>
                 navigation.navigate('ReportUser', {
@@ -104,6 +121,7 @@ export function PublicProfileScreen({ route, navigation }: Props) {
             />
             <Button
               title={profile.isBlockedByMe ? t('profile.unblock') : t('profile.block')}
+              icon={profile.isBlockedByMe ? 'checkmark-circle-outline' : 'ban-outline'}
               variant="danger"
               onPress={() => void handleToggleBlock()}
             />
@@ -130,14 +148,15 @@ const styles = StyleSheet.create({
   },
   card: {
     backgroundColor: colors.surface,
-    borderRadius: radius.lg,
+    borderRadius: radius.xl,
     padding: spacing.xl,
     borderWidth: 1,
     borderColor: colors.border,
     alignItems: 'center',
+    ...shadows.sm,
   },
   name: {
-    fontSize: 21,
+    fontSize: 22,
     fontWeight: '800',
     color: colors.text,
     marginTop: spacing.md,
@@ -157,7 +176,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     width: '100%',
     backgroundColor: colors.background,
-    borderRadius: radius.md,
+    borderRadius: radius.lg,
     paddingVertical: spacing.md,
     marginTop: spacing.lg,
     borderWidth: 1,
@@ -167,6 +186,11 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: 'center',
   },
+  statValRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+  },
   statDivider: {
     width: 1,
     backgroundColor: colors.border,
@@ -174,7 +198,7 @@ const styles = StyleSheet.create({
   statValue: {
     fontSize: 17,
     fontWeight: '800',
-    color: colors.primaryDark,
+    color: colors.text,
   },
   statLabel: {
     fontSize: 12,

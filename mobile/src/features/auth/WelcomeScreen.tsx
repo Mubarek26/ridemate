@@ -1,3 +1,4 @@
+import { Ionicons } from '@expo/vector-icons';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { StatusBar } from 'expo-status-bar';
 import React, { useRef, useState } from 'react';
@@ -17,7 +18,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import splashLogo from '../../../assets/splash-icon.png';
 import { AuthStackParamList } from '../../navigation/types';
 import { useAuthStore } from '../../store/authStore';
-import { colors, radius, spacing, touchTarget } from '../../theme';
+import { colors, radius, shadows, spacing, touchTarget } from '../../theme';
 
 type Props = NativeStackScreenProps<AuthStackParamList, 'Welcome'>;
 
@@ -62,18 +63,33 @@ export function WelcomeScreen({ navigation }: Props) {
     <View style={styles.root}>
       <StatusBar style="light" />
 
-      {/* Top Solid Brand Hero Section */}
+      {/* Top Layered Emerald Hero */}
       <SafeAreaView edges={['top']} style={styles.heroSafe}>
+        <View style={styles.heroBgGlowTop} />
         <View style={styles.heroBgCircleRight} />
         <View style={styles.heroBgBandLeft} />
 
-        <View style={styles.topBrandWrap}>
-          <Image source={splashLogo} style={styles.topBrandLogo} resizeMode="contain" />
+        <View style={styles.topRow}>
+          <View style={styles.brandBadge}>
+            <Image source={splashLogo} style={styles.topBrandLogo} resizeMode="contain" />
+            <Text style={styles.brandWordmark}>RideMate</Text>
+          </View>
+
+          <TouchableOpacity
+            onPress={toggleLanguage}
+            style={styles.langPill}
+            accessibilityRole="button"
+          >
+            <Ionicons name="globe-outline" size={14} color={colors.white} />
+            <Text style={styles.langPillText}>{i18n.language === 'am' ? 'EN' : 'አማ'}</Text>
+          </TouchableOpacity>
         </View>
 
         <View style={styles.illustrationStage}>
-          <View style={styles.centerBackdrop}>
-            <Image source={splashLogo} style={styles.centerLogo} resizeMode="contain" />
+          <View style={styles.outerRing}>
+            <View style={styles.centerBackdrop}>
+              <Image source={splashLogo} style={styles.centerLogo} resizeMode="contain" />
+            </View>
           </View>
 
           <View
@@ -83,7 +99,7 @@ export function WelcomeScreen({ navigation }: Props) {
               activeSlide === 2 && styles.badgeFocused,
             ]}
           >
-            <Text style={styles.badgeAccentIcon}>⇄</Text>
+            <Ionicons name="wallet-outline" size={20} color={colors.white} />
           </View>
 
           <View
@@ -93,7 +109,7 @@ export function WelcomeScreen({ navigation }: Props) {
               activeSlide === 0 && styles.badgeFocused,
             ]}
           >
-            <Text style={styles.badgeLightIcon}>⌖</Text>
+            <Ionicons name="location" size={20} color={colors.primaryDark} />
           </View>
 
           <View
@@ -103,12 +119,12 @@ export function WelcomeScreen({ navigation }: Props) {
               activeSlide === 1 && styles.badgeFocused,
             ]}
           >
-            <Text style={styles.badgeLightIcon}>💬</Text>
+            <Ionicons name="chatbubbles" size={19} color={colors.primaryDark} />
           </View>
         </View>
       </SafeAreaView>
 
-      {/* Bottom Clean White Onboarding Section */}
+      {/* Bottom Clean Sheet */}
       <SafeAreaView edges={['bottom']} style={styles.bottomSafe}>
         <View style={styles.dotsRow}>
           {slides.map((slide, idx) => {
@@ -147,11 +163,12 @@ export function WelcomeScreen({ navigation }: Props) {
         <View style={styles.ctaArea}>
           <TouchableOpacity
             onPress={() => navigation.navigate('PhoneEntry')}
-            activeOpacity={0.85}
+            activeOpacity={0.88}
             style={styles.pillButton}
             accessibilityRole="button"
           >
             <Text style={styles.pillButtonText}>{t('auth.getStarted')}</Text>
+            <Ionicons name="arrow-forward" size={18} color={colors.white} />
           </TouchableOpacity>
 
           <TouchableOpacity
@@ -174,77 +191,129 @@ export function WelcomeScreen({ navigation }: Props) {
 const styles = StyleSheet.create({
   root: {
     flex: 1,
-    backgroundColor: colors.white,
+    backgroundColor: colors.primaryDark,
   },
   heroSafe: {
-    height: '47%',
-    backgroundColor: colors.primary,
+    height: '49%',
+    backgroundColor: colors.primaryDark,
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingBottom: spacing.xl,
     overflow: 'hidden',
     position: 'relative',
   },
+  heroBgGlowTop: {
+    position: 'absolute',
+    top: -80,
+    left: -50,
+    width: 240,
+    height: 240,
+    borderRadius: 120,
+    backgroundColor: colors.primary,
+    opacity: 0.75,
+  },
   heroBgCircleRight: {
     position: 'absolute',
-    right: -44,
-    top: '22%',
-    width: 150,
-    height: 150,
-    borderRadius: 75,
-    backgroundColor: 'rgba(255, 255, 255, 0.08)',
+    right: -46,
+    top: '20%',
+    width: 170,
+    height: 170,
+    borderRadius: 85,
+    backgroundColor: 'rgba(16, 185, 129, 0.16)',
   },
   heroBgBandLeft: {
     position: 'absolute',
-    left: -30,
-    bottom: 24,
-    width: 170,
-    height: 92,
-    borderRadius: 46,
-    backgroundColor: colors.primaryDark,
-    opacity: 0.45,
+    left: -34,
+    bottom: 18,
+    width: 180,
+    height: 96,
+    borderRadius: 48,
+    backgroundColor: colors.primary,
+    opacity: 0.4,
   },
-  topBrandWrap: {
-    paddingTop: spacing.sm,
+  topRow: {
+    width: '100%',
+    flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: spacing.lg,
+    paddingTop: spacing.sm,
+  },
+  brandBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs + 2,
+    backgroundColor: 'rgba(255,255,255,0.12)',
+    paddingHorizontal: spacing.md,
+    paddingVertical: 6,
+    borderRadius: radius.full,
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.16)',
   },
   topBrandLogo: {
-    width: 30,
-    height: 30,
+    width: 22,
+    height: 22,
     tintColor: colors.accent,
   },
+  brandWordmark: {
+    color: colors.white,
+    fontSize: 14,
+    fontWeight: '800',
+    letterSpacing: 0.3,
+  },
+  langPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    minHeight: 36,
+    paddingHorizontal: spacing.md,
+    borderRadius: radius.full,
+    backgroundColor: 'rgba(255,255,255,0.14)',
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.18)',
+  },
+  langPillText: {
+    color: colors.white,
+    fontSize: 12,
+    fontWeight: '700',
+  },
   illustrationStage: {
-    width: 214,
-    height: 186,
+    width: 230,
+    height: 196,
     alignItems: 'center',
     justifyContent: 'center',
     position: 'relative',
   },
+  outerRing: {
+    width: 192,
+    height: 192,
+    borderRadius: 96,
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.16)',
+    backgroundColor: 'rgba(255, 255, 255, 0.06)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   centerBackdrop: {
-    width: 164,
-    height: 164,
-    borderRadius: 82,
-    backgroundColor: 'rgba(230, 244, 239, 0.24)',
+    width: 148,
+    height: 148,
+    borderRadius: 74,
+    backgroundColor: 'rgba(232, 245, 240, 0.2)',
     alignItems: 'center',
     justifyContent: 'center',
   },
   centerLogo: {
-    width: 112,
-    height: 112,
+    width: 102,
+    height: 102,
   },
   floatingBadge: {
     position: 'absolute',
-    width: 46,
-    height: 46,
-    borderRadius: 23,
+    width: 48,
+    height: 48,
+    borderRadius: 24,
     alignItems: 'center',
     justifyContent: 'center',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 3 },
-    shadowOpacity: 0.14,
-    shadowRadius: 6,
-    elevation: 4,
+    ...shadows.md,
   },
   badgeTopLeft: {
     top: 4,
@@ -252,35 +321,27 @@ const styles = StyleSheet.create({
     backgroundColor: colors.accent,
   },
   badgeBottomLeft: {
-    bottom: 6,
-    left: 2,
+    bottom: 8,
+    left: 0,
     backgroundColor: colors.primaryLight,
   },
   badgeMidRight: {
-    top: 56,
-    right: 0,
+    top: 58,
+    right: -2,
     backgroundColor: colors.primaryLight,
   },
   badgeFocused: {
-    borderWidth: 2,
+    borderWidth: 2.5,
     borderColor: colors.white,
-    transform: [{ scale: 1.06 }],
-  },
-  badgeAccentIcon: {
-    fontSize: 20,
-    fontWeight: '800',
-    color: colors.white,
-  },
-  badgeLightIcon: {
-    fontSize: 19,
-    fontWeight: '800',
-    color: colors.primaryDark,
+    transform: [{ scale: 1.08 }],
   },
   bottomSafe: {
     flex: 1,
-    backgroundColor: colors.white,
+    backgroundColor: colors.surface,
+    borderTopLeftRadius: radius.xl + 4,
+    borderTopRightRadius: radius.xl + 4,
     justifyContent: 'space-between',
-    paddingTop: spacing.lg,
+    paddingTop: spacing.xl,
     paddingBottom: spacing.md,
   },
   dotsRow: {
@@ -295,13 +356,12 @@ const styles = StyleSheet.create({
     borderRadius: 4,
   },
   dotActive: {
-    width: 10,
+    width: 24,
     backgroundColor: colors.primary,
   },
   dotInactive: {
-    width: 7,
-    backgroundColor: colors.text,
-    opacity: 0.75,
+    width: 8,
+    backgroundColor: colors.borderStrong,
   },
   pager: {
     flexGrow: 0,
@@ -314,10 +374,11 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   title: {
-    fontSize: 23,
+    fontSize: 25,
     fontWeight: '800',
     color: colors.text,
     textAlign: 'center',
+    letterSpacing: -0.3,
     marginBottom: spacing.md,
   },
   subtitle: {
@@ -333,18 +394,21 @@ const styles = StyleSheet.create({
     paddingBottom: spacing.sm,
   },
   pillButton: {
-    minHeight: touchTarget.minHeight + 2,
-    minWidth: 168,
-    paddingHorizontal: spacing.xl + spacing.sm,
+    width: '100%',
+    minHeight: touchTarget.minHeight + 8,
+    flexDirection: 'row',
+    gap: spacing.sm,
+    paddingHorizontal: spacing.xl,
     borderRadius: radius.full,
     backgroundColor: colors.primary,
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: spacing.sm,
+    ...shadows.primary,
   },
   pillButtonText: {
     fontSize: 16,
-    fontWeight: '700',
+    fontWeight: '800',
     color: colors.white,
   },
   secondaryLinkBtn: {
@@ -356,7 +420,6 @@ const styles = StyleSheet.create({
   secondaryLinkText: {
     fontSize: 14,
     fontWeight: '600',
-    color: colors.text,
-    textDecorationLine: 'underline',
+    color: colors.textSecondary,
   },
 });

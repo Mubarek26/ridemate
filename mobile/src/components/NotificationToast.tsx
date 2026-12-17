@@ -1,6 +1,7 @@
+import { Ionicons } from '@expo/vector-icons';
 import React from 'react';
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
-import { colors, radius, spacing, touchTarget } from '../theme';
+import { colors, radius, shadows, spacing, touchTarget } from '../theme';
 import { NotificationItem } from '../types/api';
 
 interface NotificationToastProps {
@@ -17,11 +18,13 @@ export function NotificationToast({ notification, onPress, onDismiss }: Notifica
   return (
     <View style={styles.wrapper} pointerEvents="box-none">
       <TouchableOpacity
-        activeOpacity={0.9}
+        activeOpacity={0.92}
         onPress={() => onPress(notification)}
         style={styles.toast}
       >
-        <View style={styles.dot} />
+        <View style={styles.iconCircle}>
+          <Ionicons name="notifications" size={18} color={colors.accent} />
+        </View>
         <View style={styles.textCol}>
           <Text style={styles.title} numberOfLines={1}>
             {notification.payload?.title ?? notification.type}
@@ -36,7 +39,7 @@ export function NotificationToast({ notification, onPress, onDismiss }: Notifica
           accessibilityRole="button"
           accessibilityLabel="Dismiss notification"
         >
-          <Text style={styles.closeText}>✕</Text>
+          <Ionicons name="close" size={18} color={colors.primaryLight} />
         </TouchableOpacity>
       </TouchableOpacity>
     </View>
@@ -46,7 +49,7 @@ export function NotificationToast({ notification, onPress, onDismiss }: Notifica
 const styles = StyleSheet.create({
   wrapper: {
     position: 'absolute',
-    top: 44,
+    top: 48,
     left: spacing.md,
     right: spacing.md,
     zIndex: 1000,
@@ -57,18 +60,18 @@ const styles = StyleSheet.create({
     backgroundColor: colors.primaryDark,
     borderRadius: radius.lg,
     padding: spacing.md,
-    gap: spacing.sm,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.2,
-    shadowRadius: 8,
-    elevation: 6,
+    gap: spacing.sm + 2,
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.14)',
+    ...shadows.lg,
   },
-  dot: {
-    width: 10,
-    height: 10,
-    borderRadius: 5,
-    backgroundColor: colors.accent,
+  iconCircle: {
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    backgroundColor: 'rgba(245, 158, 11, 0.16)',
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   textCol: {
     flex: 1,
@@ -82,16 +85,12 @@ const styles = StyleSheet.create({
     color: colors.primaryLight,
     fontSize: 12,
     marginTop: 2,
+    lineHeight: 16,
   },
   closeBtn: {
     minWidth: touchTarget.minWidth - 10,
     minHeight: touchTarget.minHeight - 10,
     alignItems: 'center',
     justifyContent: 'center',
-  },
-  closeText: {
-    color: colors.white,
-    fontSize: 14,
-    fontWeight: '700',
   },
 });

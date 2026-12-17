@@ -57,6 +57,25 @@ e:\Guzo\
 
 ---
 
+## Run All Services (Single Command)
+
+From the repository root (`d:\Guzo`), once dependencies and `.env` files are configured in `backend/`, `backoffice/`, and `mobile/`:
+
+```bash
+npm run dev
+```
+
+This runs `backend` (`start:dev`), `backoffice` (`dev`), and `mobile` (`start`) concurrently with prefixed logs and shuts down all three on `Ctrl+C`.
+
+Optional mobile targets:
+
+```bash
+npm run dev -- --android
+npm run dev -- --web
+```
+
+---
+
 ## Backend Setup & Run
 
 1. **Start PostgreSQL with PostGIS**:

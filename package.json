@@ -1,4 +1,15 @@
 {
+  "name": "ridemate",
+  "private": true,
+  "scripts": {
+    "dev": "node scripts/dev.js",
+    "start": "node scripts/dev.js",
+    "dev:backend": "npm --prefix backend run start:dev",
+    "dev:backoffice": "npm --prefix backoffice run dev",
+    "dev:mobile": "npm --prefix mobile run start",
+    "dev:mobile:android": "npm --prefix mobile run android",
+    "dev:mobile:web": "npm --prefix mobile run web"
+  },
   "dependencies": {
     "@neon/config": "^1.14.17",
     "@neon/env": "^2.1.20"

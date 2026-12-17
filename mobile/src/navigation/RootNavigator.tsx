@@ -1,8 +1,9 @@
+import { Ionicons } from '@expo/vector-icons';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import React from 'react';
 import { useTranslation } from 'react-i18next';
-import { Text } from 'react-native';
+import { Platform, StyleSheet, View } from 'react-native';
 import { OtpVerificationScreen } from '../features/auth/OtpVerificationScreen';
 import { PhoneEntryScreen } from '../features/auth/PhoneEntryScreen';
 import { ProfileSetupScreen } from '../features/auth/ProfileSetupScreen';
@@ -18,12 +19,12 @@ import { FindScreen } from '../features/search/FindScreen';
 import { HomeScreen } from '../features/search/HomeScreen';
 import { LocationPickerScreen } from '../features/search/LocationPickerScreen';
 import { SavedPlacesAlertsScreen } from '../features/search/SavedPlacesAlertsScreen';
-import { MyTripsScreen } from '../features/trips/MyTripsScreen';
 import { EditTripScreen } from '../features/trips/EditTripScreen';
+import { MyTripsScreen } from '../features/trips/MyTripsScreen';
 import { PostTripScreen } from '../features/trips/PostTripScreen';
 import { TripDetailsScreen } from '../features/trips/TripDetailsScreen';
 import { useAuthStore } from '../store/authStore';
-import { colors } from '../theme';
+import { colors, radius, shadows } from '../theme';
 import { AuthStackParamList, MainTabParamList, RootStackParamList } from './types';
 
 const AuthStack = createNativeStackNavigator<AuthStackParamList>();
@@ -34,6 +35,24 @@ function EditProfileWrapper() {
   return <ProfileSetupScreen isEdit />;
 }
 
+function TabIcon({
+  focused,
+  activeName,
+  inactiveName,
+  color,
+}: {
+  focused: boolean;
+  activeName: keyof typeof Ionicons.glyphMap;
+  inactiveName: keyof typeof Ionicons.glyphMap;
+  color: string;
+}) {
+  return (
+    <View style={[styles.tabPill, focused && styles.tabPillActive]}>
+      <Ionicons name={focused ? activeName : inactiveName} size={21} color={color} />
+    </View>
+  );
+}
+
 function MainTabsNavigator() {
   const { t } = useTranslation();
 
@@ -41,9 +60,22 @@ function MainTabsNavigator() {
     <Tab.Navigator
       screenOptions={{
         headerShown: false,
-        tabBarActiveTintColor: colors.primary,
+        tabBarActiveTintColor: colors.primaryDark,
         tabBarInactiveTintColor: colors.textMuted,
-        tabBarStyle: { height: 60, paddingBottom: 8, paddingTop: 6 },
+        tabBarLabelStyle: {
+          fontSize: 11,
+          fontWeight: '700',
+          marginTop: 2,
+        },
+        tabBarStyle: {
+          height: Platform.OS === 'ios' ? 84 : 68,
+          paddingTop: 8,
+          paddingBottom: Platform.OS === 'ios' ? 24 : 10,
+          backgroundColor: colors.surface,
+          borderTopWidth: 1,
+          borderTopColor: colors.border,
+          ...shadows.md,
+        },
       }}
     >
       <Tab.Screen
@@ -51,7 +83,9 @@ function MainTabsNavigator() {
         component={HomeScreen}
         options={{
           tabBarLabel: t('tabs.home'),
-          tabBarIcon: ({ color }) => <Text style={{ color, fontSize: 18 }}>⌂</Text>,
+          tabBarIcon: ({ focused, color }) => (
+            <TabIcon focused={focused} activeName="home" inactiveName="home-outline" color={color} />
+          ),
         }}
       />
       <Tab.Screen
@@ -59,7 +93,14 @@ function MainTabsNavigator() {
         component={FindScreen}
         options={{
           tabBarLabel: t('tabs.find'),
-          tabBarIcon: ({ color }) => <Text style={{ color, fontSize: 18 }}>⌕</Text>,
+          tabBarIcon: ({ focused, color }) => (
+            <TabIcon
+              focused={focused}
+              activeName="compass"
+              inactiveName="compass-outline"
+              color={color}
+            />
+          ),
         }}
       />
       <Tab.Screen
@@ -67,7 +108,14 @@ function MainTabsNavigator() {
         component={MyTripsScreen}
         options={{
           tabBarLabel: t('tabs.myTrips'),
-          tabBarIcon: ({ color }) => <Text style={{ color, fontSize: 18 }}>⇄</Text>,
+          tabBarIcon: ({ focused, color }) => (
+            <TabIcon
+              focused={focused}
+              activeName="car-sport"
+              inactiveName="car-sport-outline"
+              color={color}
+            />
+          ),
         }}
       />
       <Tab.Screen
@@ -75,7 +123,14 @@ function MainTabsNavigator() {
         component={ProfileScreen}
         options={{
           tabBarLabel: t('tabs.profile'),
-          tabBarIcon: ({ color }) => <Text style={{ color, fontSize: 18 }}>☺</Text>,
+          tabBarIcon: ({ focused, color }) => (
+            <TabIcon
+              focused={focused}
+              activeName="person"
+              inactiveName="person-outline"
+              color={color}
+            />
+          ),
         }}
       />
     </Tab.Navigator>
@@ -84,7 +139,14 @@ function MainTabsNavigator() {
 
 function AuthNavigator() {
   return (
-    <AuthStack.Navigator screenOptions={{ headerShown: false }}>
+    <AuthStack.Navigator
+      screenOptions={{
+        headerShown: false,
+        headerTintColor: colors.primaryDark,
+        headerStyle: { backgroundColor: colors.background },
+        headerShadowVisible: false,
+      }}
+    >
       <AuthStack.Screen name="Welcome" component={WelcomeScreen} />
       <AuthStack.Screen
         name="PhoneEntry"
@@ -124,6 +186,8 @@ export function RootNavigator() {
       screenOptions={{
         headerTintColor: colors.primaryDark,
         headerStyle: { backgroundColor: colors.surface },
+        headerTitleStyle: { fontWeight: '800', fontSize: 17, color: colors.text },
+        headerShadowVisible: false,
       }}
     >
       <RootStack.Screen
@@ -194,3 +258,16 @@ export function RootNavigator() {
     </RootStack.Navigator>
   );
 }
+
+const styles = StyleSheet.create({
+  tabPill: {
+    width: 48,
+    height: 30,
+    borderRadius: radius.full,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  tabPillActive: {
+    backgroundColor: colors.primaryLight,
+  },
+});

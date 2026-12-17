@@ -1,3 +1,4 @@
+import { Ionicons } from '@expo/vector-icons';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -23,7 +24,7 @@ import { Button } from '../../components/Button';
 import { TripCard } from '../../components/TripCard';
 import { RootStackParamList } from '../../navigation/types';
 import { useAuthStore } from '../../store/authStore';
-import { colors, radius, spacing, touchTarget } from '../../theme';
+import { colors, radius, shadows, spacing, touchTarget } from '../../theme';
 import { confirmAction } from '../../utils/dialog';
 import { formatDateTime, formatEtb } from '../../utils/format';
 
@@ -84,7 +85,7 @@ export function TripDetailsScreen({ route, navigation }: Props) {
           accessibilityRole="button"
           accessibilityLabel={t('common.back')}
         >
-          <Text style={styles.backIcon}>←</Text>
+          <Ionicons name="arrow-back" size={19} color={colors.text} />
         </TouchableOpacity>
         <Text style={styles.topBarTitle}>{t('tripDetails.title')}</Text>
       </View>
@@ -103,6 +104,7 @@ export function TripDetailsScreen({ route, navigation }: Props) {
           <Button
             title={t('common.retry')}
             variant="outline"
+            icon="refresh"
             onPress={() => void tripQuery.refetch()}
           />
         </View>
@@ -204,7 +206,7 @@ export function TripDetailsScreen({ route, navigation }: Props) {
           />
         }
       >
-        {/* Departure Date/Time + Seat Dots Header */}
+        {/* Departure Date/Time + Seat Dots Hero Card */}
         <View style={styles.scheduleHeader}>
           <View>
             <Text style={styles.dateLabel}>{formatShortDate(trip.departAt, i18n.language)}</Text>
@@ -233,9 +235,11 @@ export function TripDetailsScreen({ route, navigation }: Props) {
         <View style={styles.card}>
           <View style={styles.routeBlock}>
             <View style={styles.routeRail}>
-              <View style={[styles.dot, styles.dotPickup]} />
+              <View style={styles.pickupOuter}>
+                <View style={styles.pickupInner} />
+              </View>
               <View style={styles.railLine} />
-              <View style={[styles.dot, styles.dotDest]} />
+              <Ionicons name="location" size={16} color={colors.accent} />
             </View>
             <View style={styles.routeLabels}>
               <View style={styles.routeStop}>
@@ -273,7 +277,10 @@ export function TripDetailsScreen({ route, navigation }: Props) {
 
           {vehicleParts.length > 0 ? (
             <View style={styles.vehicleBox}>
-              <Text style={styles.vehicleTitle}>🚕 {t('tripDetails.vehicleInfoTitle')}</Text>
+              <View style={styles.vehicleHeaderRow}>
+                <Ionicons name="car-sport" size={15} color={colors.accentDark} />
+                <Text style={styles.vehicleTitle}>{t('tripDetails.vehicleInfoTitle')}</Text>
+              </View>
               <Text style={styles.vehicleDetail}>{vehicleParts.join(' · ')}</Text>
             </View>
           ) : null}
@@ -285,9 +292,11 @@ export function TripDetailsScreen({ route, navigation }: Props) {
             <Text style={styles.cardSectionTitle}>
               {t('tripDetails.membersTitle', { count: joinedMembers.length })}
             </Text>
-            <Text style={styles.seatsOpenText}>
-              {t('common.seatsLeft', { count: seatsLeft })}
-            </Text>
+            <View style={styles.seatsOpenPill}>
+              <Text style={styles.seatsOpenText}>
+                {t('common.seatsLeft', { count: seatsLeft })}
+              </Text>
+            </View>
           </View>
 
           {joinedMembers.map((member, index) => {
@@ -318,11 +327,14 @@ export function TripDetailsScreen({ route, navigation }: Props) {
                         </View>
                       ) : null}
                     </View>
-                    <Text style={styles.memberStats}>
-                      ★ {member.user.ratingCount > 0 ? member.user.ratingAvg.toFixed(1) : t('common.ratingNew')} ·{' '}
-                      {t('common.tripsCompleted', { count: member.user.tripsCompleted })} ·{' '}
-                      {t('common.noShows', { count: member.user.noShowCount })}
-                    </Text>
+                    <View style={styles.memberStatsRow}>
+                      <Ionicons name="star" size={12} color={colors.accent} />
+                      <Text style={styles.memberStats}>
+                        {member.user.ratingCount > 0 ? member.user.ratingAvg.toFixed(1) : t('common.ratingNew')} ·{' '}
+                        {t('common.tripsCompleted', { count: member.user.tripsCompleted })} ·{' '}
+                        {t('common.noShows', { count: member.user.noShowCount })}
+                      </Text>
+                    </View>
                     {trip.finalFareEtb ? (
                       <Text style={styles.memberFareMeta}>
                         {formatEtb(member.shareEtb ?? 0)} ·{' '}
@@ -365,19 +377,23 @@ export function TripDetailsScreen({ route, navigation }: Props) {
                   style={styles.memberLeft}
                   onPress={() => navigation.navigate('PublicProfile', { userId: req.userId })}
                 >
-                  <Avatar name={req.user.fullName} uri={req.user.avatarUrl} size={40} />
+                  <Avatar name={req.user.fullName} uri={req.user.avatarUrl} size={42} />
                   <View style={styles.memberInfo}>
                     <Text style={styles.memberName}>{req.user.fullName ?? 'RideMate'}</Text>
-                    <Text style={styles.memberStats}>
-                      ★ {req.user.ratingCount > 0 ? req.user.ratingAvg.toFixed(1) : t('common.ratingNew')} ·{' '}
-                      {t('common.noShows', { count: req.user.noShowCount })}
-                    </Text>
+                    <View style={styles.memberStatsRow}>
+                      <Ionicons name="star" size={12} color={colors.accent} />
+                      <Text style={styles.memberStats}>
+                        {req.user.ratingCount > 0 ? req.user.ratingAvg.toFixed(1) : t('common.ratingNew')} ·{' '}
+                        {t('common.noShows', { count: req.user.noShowCount })}
+                      </Text>
+                    </View>
                   </View>
                 </TouchableOpacity>
                 <View style={styles.decisionRow}>
                   <Button
                     title={t('myTrips.reject')}
                     variant="outline"
+                    icon="close-outline"
                     onPress={() =>
                       void runAction(() => actions.rejectMember.mutateAsync(req.userId))
                     }
@@ -385,6 +401,7 @@ export function TripDetailsScreen({ route, navigation }: Props) {
                   />
                   <Button
                     title={t('myTrips.accept')}
+                    icon="checkmark"
                     onPress={() =>
                       void runAction(() => actions.acceptMember.mutateAsync(req.userId))
                     }
@@ -418,6 +435,7 @@ export function TripDetailsScreen({ route, navigation }: Props) {
           {!isCreator && !isJoined && !isRequested && trip.status === 'open' ? (
             <Button
               title={t('tripDetails.requestJoin')}
+              icon="enter-outline"
               loading={actions.requestJoin.isPending}
               onPress={() => void runAction(() => actions.requestJoin.mutateAsync())}
             />
@@ -425,6 +443,7 @@ export function TripDetailsScreen({ route, navigation }: Props) {
 
           {isRequested ? (
             <View style={styles.pendingBanner}>
+              <Ionicons name="hourglass-outline" size={16} color={colors.warning} />
               <Text style={styles.pendingBannerText}>{t('tripDetails.requestedBadge')}</Text>
             </View>
           ) : null}
@@ -437,8 +456,9 @@ export function TripDetailsScreen({ route, navigation }: Props) {
                 activeOpacity={0.85}
                 accessibilityRole="button"
               >
+                <Ionicons name="chatbubbles" size={16} color={colors.white} />
                 <Text style={styles.primaryActionText} numberOfLines={1}>
-                  💬  {t('tripDetails.openChat')}
+                  {t('tripDetails.openChat')}
                 </Text>
               </TouchableOpacity>
               <TouchableOpacity
@@ -447,8 +467,9 @@ export function TripDetailsScreen({ route, navigation }: Props) {
                 activeOpacity={0.85}
                 accessibilityRole="button"
               >
+                <Ionicons name="wallet-outline" size={16} color={colors.primaryDark} />
                 <Text style={styles.secondaryActionText} numberOfLines={1}>
-                  💵  {t('tripDetails.fareSplit')}
+                  {t('tripDetails.fareSplit')}
                 </Text>
               </TouchableOpacity>
             </View>
@@ -463,8 +484,9 @@ export function TripDetailsScreen({ route, navigation }: Props) {
                   activeOpacity={0.8}
                   accessibilityRole="button"
                 >
+                  <Ionicons name="share-social-outline" size={15} color={colors.text} />
                   <Text style={styles.outlineActionText} numberOfLines={1}>
-                    ↗  {t('tripDetails.shareTrip')}
+                    {t('tripDetails.shareTrip')}
                   </Text>
                 </TouchableOpacity>
               ) : null}
@@ -476,8 +498,9 @@ export function TripDetailsScreen({ route, navigation }: Props) {
                   activeOpacity={0.8}
                   accessibilityRole="button"
                 >
+                  <Ionicons name="create-outline" size={15} color={colors.text} />
                   <Text style={styles.outlineActionText} numberOfLines={1}>
-                    ✎  {t('tripDetails.editTrip')}
+                    {t('tripDetails.editTrip')}
                   </Text>
                 </TouchableOpacity>
               ) : null}
@@ -489,8 +512,9 @@ export function TripDetailsScreen({ route, navigation }: Props) {
                   activeOpacity={0.8}
                   accessibilityRole="button"
                 >
+                  <Ionicons name="star-outline" size={15} color={colors.accentDark} />
                   <Text style={styles.outlineActionText} numberOfLines={1}>
-                    ★  {t('tripDetails.rateTrip')}
+                    {t('tripDetails.rateTrip')}
                   </Text>
                 </TouchableOpacity>
               ) : null}
@@ -577,22 +601,18 @@ const styles = StyleSheet.create({
     gap: spacing.md,
   },
   backBtn: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
-    backgroundColor: colors.surfaceMuted,
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: colors.surface,
     borderWidth: 1,
     borderColor: colors.border,
     alignItems: 'center',
     justifyContent: 'center',
-  },
-  backIcon: {
-    fontSize: 18,
-    fontWeight: '700',
-    color: colors.text,
+    ...shadows.sm,
   },
   topBarTitle: {
-    fontSize: 18,
+    fontSize: 19,
     fontWeight: '800',
     color: colors.text,
   },
@@ -618,19 +638,22 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'flex-end',
-    paddingVertical: spacing.xs,
+    backgroundColor: colors.primaryDark,
+    borderRadius: radius.xl,
+    padding: spacing.lg,
+    ...shadows.md,
   },
   dateLabel: {
     fontSize: 13,
-    fontWeight: '600',
-    color: colors.textSecondary,
+    fontWeight: '700',
+    color: colors.primaryLight,
     marginBottom: 2,
   },
   timeTitle: {
-    fontSize: 26,
+    fontSize: 28,
     fontWeight: '800',
-    color: colors.text,
-    letterSpacing: -0.3,
+    color: colors.white,
+    letterSpacing: -0.4,
   },
   seatsRight: {
     alignItems: 'flex-end',
@@ -639,18 +662,23 @@ const styles = StyleSheet.create({
   seatDotsRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 5,
+    gap: 6,
   },
   seatDot: {
-    width: 8,
-    height: 8,
-    borderRadius: 4,
+    width: 10,
+    height: 10,
+    borderRadius: 5,
   },
   seatDotFilled: {
-    backgroundColor: colors.primaryDark,
+    backgroundColor: colors.accent,
   },
   seatDotEmpty: {
-    backgroundColor: colors.border,
+    backgroundColor: 'rgba(255,255,255,0.28)',
+  },
+  seatText: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: colors.primaryLight,
   },
   card: {
     backgroundColor: colors.surface,
@@ -658,6 +686,7 @@ const styles = StyleSheet.create({
     padding: spacing.lg,
     borderWidth: 1,
     borderColor: colors.border,
+    ...shadows.sm,
   },
   statusBadge: {
     flexDirection: 'row',
@@ -697,38 +726,37 @@ const styles = StyleSheet.create({
   statusCancelledText: {
     color: colors.danger,
   },
-  seatText: {
-    fontSize: 12,
-    fontWeight: '600',
-    color: colors.textSecondary,
-  },
   routeBlock: {
     flexDirection: 'row',
     alignItems: 'stretch',
   },
   routeRail: {
+    width: 18,
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingVertical: 10,
     marginRight: spacing.md,
   },
-  dot: {
-    width: 10,
-    height: 10,
-    borderRadius: 5,
+  pickupOuter: {
+    width: 14,
+    height: 14,
+    borderRadius: 7,
+    backgroundColor: colors.primaryLight,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
-  dotPickup: {
-    backgroundColor: colors.primaryDark,
+  pickupInner: {
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+    backgroundColor: colors.primary,
   },
   railLine: {
-    width: 1.5,
+    width: 2,
     flex: 1,
     minHeight: 24,
-    backgroundColor: colors.border,
+    backgroundColor: colors.borderStrong,
     marginVertical: 4,
-  },
-  dotDest: {
-    backgroundColor: colors.accent,
   },
   routeLabels: {
     flex: 1,
@@ -738,9 +766,11 @@ const styles = StyleSheet.create({
     gap: 2,
   },
   stopFieldLabel: {
-    fontSize: 12,
-    fontWeight: '500',
+    fontSize: 11,
+    fontWeight: '700',
     color: colors.textMuted,
+    textTransform: 'uppercase',
+    letterSpacing: 0.4,
   },
   placeTitle: {
     fontSize: 15,
@@ -780,11 +810,16 @@ const styles = StyleSheet.create({
     padding: spacing.md,
     borderRadius: radius.md,
   },
+  vehicleHeaderRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    marginBottom: 2,
+  },
   vehicleTitle: {
     fontSize: 12,
     fontWeight: '800',
-    color: colors.warning,
-    marginBottom: 2,
+    color: colors.accentDark,
   },
   vehicleDetail: {
     fontSize: 14,
@@ -802,14 +837,20 @@ const styles = StyleSheet.create({
     fontWeight: '800',
     color: colors.text,
   },
+  seatsOpenPill: {
+    backgroundColor: colors.primaryLight,
+    paddingHorizontal: spacing.sm + 2,
+    paddingVertical: 3,
+    borderRadius: radius.full,
+  },
   seatsOpenText: {
-    fontSize: 12,
-    fontWeight: '600',
-    color: colors.textSecondary,
+    fontSize: 11,
+    fontWeight: '800',
+    color: colors.primaryDark,
   },
   sectionTitle: {
     fontSize: 16,
-    fontWeight: '700',
+    fontWeight: '800',
     color: colors.text,
     marginBottom: spacing.md,
   },
@@ -817,7 +858,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingVertical: spacing.sm,
+    paddingVertical: spacing.sm + 2,
     borderBottomWidth: 1,
     borderBottomColor: colors.surfaceMuted,
   },
@@ -865,12 +906,18 @@ const styles = StyleSheet.create({
   bookerBadgeText: {
     fontSize: 11,
     fontWeight: '700',
-    color: colors.warning,
+    color: colors.accentDark,
+  },
+  memberStatsRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    marginTop: 2,
   },
   memberStats: {
     fontSize: 12,
     color: colors.textSecondary,
-    marginTop: 2,
+    flex: 1,
   },
   memberFareMeta: {
     fontSize: 12,
@@ -886,7 +933,7 @@ const styles = StyleSheet.create({
   removeText: {
     color: colors.danger,
     fontSize: 13,
-    fontWeight: '600',
+    fontWeight: '700',
   },
   pendingCard: {
     paddingVertical: spacing.sm,
@@ -903,10 +950,13 @@ const styles = StyleSheet.create({
   },
   bottomActionsDock: {
     paddingHorizontal: spacing.lg,
-    paddingTop: spacing.sm,
+    paddingTop: spacing.sm + 2,
     paddingBottom: spacing.md,
-    backgroundColor: colors.background,
+    backgroundColor: colors.surface,
+    borderTopWidth: 1,
+    borderTopColor: colors.border,
     gap: spacing.sm,
+    ...shadows.md,
   },
   primaryPair: {
     flexDirection: 'row',
@@ -914,33 +964,38 @@ const styles = StyleSheet.create({
   },
   primaryActionBtn: {
     flex: 1,
-    minHeight: 46,
+    minHeight: 48,
     borderRadius: radius.md,
-    backgroundColor: colors.primaryDark,
+    backgroundColor: colors.primary,
+    flexDirection: 'row',
+    gap: 6,
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: spacing.md,
+    ...shadows.primary,
   },
   primaryActionText: {
     color: colors.white,
     fontSize: 13,
-    fontWeight: '700',
+    fontWeight: '800',
   },
   secondaryActionBtn: {
     flex: 1,
-    minHeight: 46,
+    minHeight: 48,
     borderRadius: radius.md,
-    backgroundColor: colors.surfaceMuted,
+    backgroundColor: colors.primaryLight,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: '#CBE7DC',
+    flexDirection: 'row',
+    gap: 6,
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: spacing.md,
   },
   secondaryActionText: {
-    color: colors.text,
+    color: colors.primaryDark,
     fontSize: 13,
-    fontWeight: '700',
+    fontWeight: '800',
   },
   outlinePair: {
     flexDirection: 'row',
@@ -948,11 +1003,13 @@ const styles = StyleSheet.create({
   },
   outlineActionBtn: {
     flex: 1,
-    minHeight: 40,
+    minHeight: 42,
     borderRadius: radius.md,
-    backgroundColor: colors.surface,
+    backgroundColor: colors.background,
     borderWidth: 1,
     borderColor: colors.border,
+    flexDirection: 'row',
+    gap: 5,
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: spacing.sm,
@@ -960,7 +1017,7 @@ const styles = StyleSheet.create({
   outlineActionText: {
     color: colors.text,
     fontSize: 12,
-    fontWeight: '600',
+    fontWeight: '700',
   },
   dangerSoftBtn: {
     minHeight: 44,
@@ -978,6 +1035,8 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
   pendingBanner: {
+    flexDirection: 'row',
+    gap: 6,
     minHeight: touchTarget.minHeight,
     backgroundColor: colors.accentLight,
     borderRadius: radius.md,

@@ -1,3 +1,4 @@
+import { Ionicons } from '@expo/vector-icons';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useNavigation } from '@react-navigation/native';
 import * as ImagePicker from 'expo-image-picker';
@@ -21,7 +22,7 @@ import { Avatar } from '../../components/Avatar';
 import { Button } from '../../components/Button';
 import { Input } from '../../components/Input';
 import { useAuthStore } from '../../store/authStore';
-import { colors, radius, spacing, touchTarget } from '../../theme';
+import { colors, radius, shadows, spacing, touchTarget } from '../../theme';
 
 const schema = z.object({
   fullName: z.string().min(2).max(80),
@@ -124,59 +125,73 @@ export function ProfileSetupScreen({ isEdit = false }: { isEdit?: boolean }) {
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       >
         <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
-        <Text style={styles.title}>
-          {isEdit ? t('profile.editProfile') : t('auth.profileSetupTitle')}
-        </Text>
-        <Text style={styles.subtitle}>{t('auth.profileSetupSubtitle')}</Text>
+          <Text style={styles.title}>
+            {isEdit ? t('profile.editProfile') : t('auth.profileSetupTitle')}
+          </Text>
+          <Text style={styles.subtitle}>{t('auth.profileSetupSubtitle')}</Text>
 
-        <View style={styles.avatarRow}>
-          <Avatar name={watchedName || user?.fullName || null} uri={avatarUrl} size={68} />
-          <Button title={t('auth.pickPhoto')} variant="outline" onPress={() => void pickPhoto()} />
-        </View>
-
-        <Controller
-          control={control}
-          name="fullName"
-          render={({ field: { onChange, value } }) => (
-            <Input
-              label={t('auth.fullNameLabel')}
-              placeholder={t('auth.fullNamePlaceholder')}
-              value={value}
-              onChangeText={onChange}
-              error={errors.fullName?.message ?? error ?? undefined}
-            />
-          )}
-        />
-
-        <Text style={styles.sectionLabel}>{t('auth.genderLabel')}</Text>
-        <View style={styles.genderRow}>
-          {(
-            [
-              { key: 'female', label: t('auth.genderFemale') },
-              { key: 'male', label: t('auth.genderMale') },
-              { key: 'other', label: t('auth.genderOther') },
-            ] as const
-          ).map((opt) => (
-            <TouchableOpacity
-              key={opt.key}
-              onPress={() => setGender(opt.key)}
-              style={[styles.genderChip, gender === opt.key && styles.genderChipActive]}
-            >
-              <Text
-                style={[styles.genderText, gender === opt.key && styles.genderTextActive]}
-              >
-                {opt.label}
-              </Text>
+          <View style={styles.card}>
+            <TouchableOpacity style={styles.avatarCenter} onPress={() => void pickPhoto()} activeOpacity={0.85}>
+              <View style={styles.avatarWrap}>
+                <Avatar
+                  name={watchedName || user?.fullName || null}
+                  uri={avatarUrl}
+                  size={84}
+                  ringColor={colors.primaryLight}
+                />
+                <View style={styles.cameraBadge}>
+                  <Ionicons name="camera" size={16} color={colors.white} />
+                </View>
+              </View>
+              <Text style={styles.pickPhotoText}>{t('auth.pickPhoto')}</Text>
             </TouchableOpacity>
-          ))}
-        </View>
 
-        <Button
-          title={isEdit ? t('common.save') : t('auth.finishSetup')}
-          loading={updateProfile.isPending}
-          onPress={() => void handleSubmit(onSubmit)()}
-          style={styles.submitBtn}
-        />
+            <Controller
+              control={control}
+              name="fullName"
+              render={({ field: { onChange, value } }) => (
+                <Input
+                  label={t('auth.fullNameLabel')}
+                  placeholder={t('auth.fullNamePlaceholder')}
+                  value={value}
+                  onChangeText={onChange}
+                  error={errors.fullName?.message ?? error ?? undefined}
+                />
+              )}
+            />
+
+            <Text style={styles.sectionLabel}>{t('auth.genderLabel')}</Text>
+            <View style={styles.genderRow}>
+              {(
+                [
+                  { key: 'female', label: t('auth.genderFemale') },
+                  { key: 'male', label: t('auth.genderMale') },
+                  { key: 'other', label: t('auth.genderOther') },
+                ] as const
+              ).map((opt) => {
+                const active = gender === opt.key;
+                return (
+                  <TouchableOpacity
+                    key={opt.key}
+                    onPress={() => setGender(opt.key)}
+                    style={[styles.genderChip, active && styles.genderChipActive]}
+                  >
+                    <Text style={[styles.genderText, active && styles.genderTextActive]}>
+                      {opt.label}
+                    </Text>
+                  </TouchableOpacity>
+                );
+              })}
+            </View>
+          </View>
+
+          <Button
+            title={isEdit ? t('common.save') : t('auth.finishSetup')}
+            icon="checkmark-circle"
+            loading={updateProfile.isPending}
+            onPress={() => void handleSubmit(onSubmit)()}
+            style={styles.submitBtn}
+          />
         </ScrollView>
       </KeyboardAvoidingView>
     </SafeAreaView>
@@ -192,41 +207,70 @@ const styles = StyleSheet.create({
     padding: spacing.xl,
   },
   title: {
-    fontSize: 24,
-    fontWeight: '700',
+    fontSize: 26,
+    fontWeight: '800',
     color: colors.text,
+    letterSpacing: -0.3,
     marginBottom: spacing.xs,
   },
   subtitle: {
     fontSize: 15,
     lineHeight: 22,
     color: colors.textSecondary,
-    marginBottom: spacing.xl,
+    marginBottom: spacing.lg,
   },
-  avatarRow: {
-    flexDirection: 'row',
+  card: {
+    backgroundColor: colors.surface,
+    borderRadius: radius.lg,
+    padding: spacing.lg,
+    borderWidth: 1,
+    borderColor: colors.border,
+    marginBottom: spacing.lg,
+    ...shadows.sm,
+  },
+  avatarCenter: {
     alignItems: 'center',
-    gap: spacing.lg,
-    marginBottom: spacing.xl,
+    marginBottom: spacing.lg,
+  },
+  avatarWrap: {
+    position: 'relative',
+  },
+  cameraBadge: {
+    position: 'absolute',
+    right: -2,
+    bottom: -2,
+    width: 30,
+    height: 30,
+    borderRadius: 15,
+    backgroundColor: colors.primary,
+    borderWidth: 2,
+    borderColor: colors.surface,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  pickPhotoText: {
+    marginTop: spacing.sm,
+    fontSize: 13,
+    fontWeight: '700',
+    color: colors.primary,
   },
   sectionLabel: {
-    fontSize: 14,
-    fontWeight: '600',
-    color: colors.text,
+    fontSize: 13,
+    fontWeight: '700',
+    color: colors.textSecondary,
     marginBottom: spacing.sm,
   },
   genderRow: {
     flexDirection: 'row',
     gap: spacing.sm,
-    marginBottom: spacing.xl,
   },
   genderChip: {
     flex: 1,
     minHeight: touchTarget.minHeight,
     borderRadius: radius.md,
-    borderWidth: 1,
+    borderWidth: 1.5,
     borderColor: colors.border,
-    backgroundColor: colors.surface,
+    backgroundColor: colors.background,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -241,8 +285,9 @@ const styles = StyleSheet.create({
   },
   genderTextActive: {
     color: colors.primaryDark,
+    fontWeight: '700',
   },
   submitBtn: {
-    marginTop: spacing.md,
+    marginTop: spacing.xs,
   },
 });

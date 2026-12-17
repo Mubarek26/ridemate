@@ -1,3 +1,4 @@
+import { Ionicons } from '@expo/vector-icons';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useQueryClient } from '@tanstack/react-query';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
@@ -24,7 +25,7 @@ import { useTripDetailsQuery, useTripMessagesQuery } from '../../api/hooks';
 import { OfflineBanner } from '../../components/OfflineBanner';
 import { RootStackParamList } from '../../navigation/types';
 import { useAuthStore } from '../../store/authStore';
-import { colors, radius, spacing, touchTarget, webNoOutlineStyle } from '../../theme';
+import { colors, radius, shadows, spacing, touchTarget, webNoOutlineStyle } from '../../theme';
 import { ChatMessage } from '../../types/api';
 import { formatDateTime, formatEtb } from '../../utils/format';
 import {
@@ -359,14 +360,18 @@ export function TripChatScreen({ route, navigation }: Props) {
                 : t('chat.fareNotSetPinned')}
             </Text>
             {trip && (trip.rideApp || trip.carModel || trip.plateNumber) ? (
-              <Text style={styles.vehiclePinned} numberOfLines={1}>
-                🚕 {[trip.rideApp, trip.carModel, trip.plateNumber].filter(Boolean).join(' · ')}
-              </Text>
+              <View style={styles.vehicleRow}>
+                <Ionicons name="car-sport" size={13} color={colors.accentDark} />
+                <Text style={styles.vehiclePinned} numberOfLines={1}>
+                  {[trip.rideApp, trip.carModel, trip.plateNumber].filter(Boolean).join(' · ')}
+                </Text>
+              </View>
             ) : null}
           </TouchableOpacity>
           {otherCallableMembers.length > 0 ? (
             <TouchableOpacity onPress={handleCallPress} style={styles.callBtn}>
-              <Text style={styles.callText}>📞 {t('chat.call')}</Text>
+              <Ionicons name="call" size={15} color={colors.white} />
+              <Text style={styles.callText}>{t('chat.call')}</Text>
             </TouchableOpacity>
           ) : null}
         </View>
@@ -378,6 +383,9 @@ export function TripChatScreen({ route, navigation }: Props) {
           contentContainerStyle={styles.listContent}
           ListEmptyComponent={
             <View style={styles.emptyBox}>
+              <View style={styles.emptyIconCircle}>
+                <Ionicons name="chatbubbles-outline" size={24} color={colors.primary} />
+              </View>
               <Text style={styles.emptyText}>{t('chat.emptyMessages')}</Text>
             </View>
           }
@@ -451,8 +459,13 @@ export function TripChatScreen({ route, navigation }: Props) {
                 maxLength={1000}
                 multiline
               />
-              <TouchableOpacity onPress={() => void handleSend()} style={styles.sendBtn}>
-                <Text style={styles.sendText}>{t('chat.send')}</Text>
+              <TouchableOpacity
+                onPress={() => void handleSend()}
+                style={[styles.sendBtn, !text.trim() && styles.sendBtnIdle]}
+                accessibilityRole="button"
+                accessibilityLabel={t('chat.send')}
+              >
+                <Ionicons name="send" size={18} color={colors.white} />
               </TouchableOpacity>
             </View>
           </View>
@@ -476,9 +489,9 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     backgroundColor: colors.primaryLight,
     paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.sm,
+    paddingVertical: spacing.sm + 2,
     borderBottomWidth: 1,
-    borderBottomColor: colors.border,
+    borderBottomColor: '#CBE7DC',
   },
   pinnedInfo: {
     flex: 1,
@@ -507,27 +520,39 @@ const styles = StyleSheet.create({
   },
   statusLabel: {
     fontSize: 11,
-    fontWeight: '700',
+    fontWeight: '800',
     color: colors.primaryDark,
+    textTransform: 'uppercase',
+    letterSpacing: 0.4,
   },
   pinnedTitle: {
     fontSize: 13,
     fontWeight: '700',
     color: colors.primaryDark,
   },
-  vehiclePinned: {
-    fontSize: 12,
-    fontWeight: '600',
-    color: colors.warning,
+  vehicleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
     marginTop: 2,
   },
+  vehiclePinned: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: colors.accentDark,
+    flex: 1,
+  },
   callBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
     minHeight: touchTarget.minHeight,
     paddingHorizontal: spacing.md,
     backgroundColor: colors.primary,
     borderRadius: radius.full,
     justifyContent: 'center',
     marginLeft: spacing.sm,
+    ...shadows.primary,
   },
   callText: {
     color: colors.white,
@@ -541,6 +566,15 @@ const styles = StyleSheet.create({
     padding: spacing.xl,
     alignItems: 'center',
   },
+  emptyIconCircle: {
+    width: 52,
+    height: 52,
+    borderRadius: 26,
+    backgroundColor: colors.primaryLight,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: spacing.sm,
+  },
   emptyText: {
     fontSize: 13,
     color: colors.textMuted,
@@ -552,16 +586,17 @@ const styles = StyleSheet.create({
   },
   systemText: {
     fontSize: 12,
+    fontWeight: '600',
     color: colors.textSecondary,
     backgroundColor: colors.surfaceMuted,
     paddingHorizontal: spacing.md,
-    paddingVertical: 4,
+    paddingVertical: 5,
     borderRadius: radius.full,
     textAlign: 'center',
   },
   msgWrapper: {
     marginBottom: spacing.md,
-    maxWidth: '80%',
+    maxWidth: '82%',
   },
   msgRight: {
     alignSelf: 'flex-end',
@@ -573,24 +608,27 @@ const styles = StyleSheet.create({
   },
   senderName: {
     fontSize: 12,
-    fontWeight: '600',
+    fontWeight: '700',
     color: colors.textSecondary,
-    marginBottom: 2,
+    marginBottom: 3,
+    marginLeft: 4,
   },
   bubble: {
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm + 2,
+    paddingHorizontal: spacing.md + 2,
+    paddingVertical: spacing.sm + 3,
     borderRadius: radius.lg,
   },
   bubbleMe: {
     backgroundColor: colors.primary,
     borderBottomRightRadius: 4,
+    ...shadows.sm,
   },
   bubbleOther: {
     backgroundColor: colors.surface,
     borderWidth: 1,
     borderColor: colors.border,
     borderBottomLeftRadius: 4,
+    ...shadows.sm,
   },
   msgBody: {
     fontSize: 15,
@@ -605,7 +643,8 @@ const styles = StyleSheet.create({
   msgTime: {
     fontSize: 11,
     color: colors.textMuted,
-    marginTop: 2,
+    marginTop: 3,
+    marginHorizontal: 4,
   },
   typingText: {
     paddingHorizontal: spacing.lg,
@@ -626,8 +665,8 @@ const styles = StyleSheet.create({
   },
   quickStatusRow: {
     paddingHorizontal: spacing.md,
-    paddingVertical: spacing.xs,
-    gap: spacing.xs,
+    paddingVertical: spacing.xs + 2,
+    gap: spacing.xs + 2,
     backgroundColor: colors.surface,
     borderTopWidth: 1,
     borderTopColor: colors.surfaceMuted,
@@ -638,6 +677,8 @@ const styles = StyleSheet.create({
     borderRadius: radius.full,
     backgroundColor: colors.primaryLight,
     justifyContent: 'center',
+    borderWidth: 1,
+    borderColor: '#CBE7DC',
   },
   quickChipText: {
     fontSize: 12,
@@ -647,7 +688,7 @@ const styles = StyleSheet.create({
   inputBar: {
     flexDirection: 'row',
     alignItems: 'flex-end',
-    padding: spacing.sm,
+    padding: spacing.sm + 2,
     backgroundColor: colors.surface,
     borderTopWidth: 1,
     borderTopColor: colors.border,
@@ -660,24 +701,22 @@ const styles = StyleSheet.create({
     backgroundColor: colors.background,
     borderWidth: 1,
     borderColor: colors.border,
-    borderRadius: radius.full,
+    borderRadius: radius.xl,
     paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.sm,
+    paddingVertical: spacing.sm + 2,
     fontSize: 15,
     color: colors.text,
   },
   sendBtn: {
-    minHeight: touchTarget.minHeight,
-    minWidth: 72,
+    width: touchTarget.minHeight + 2,
+    height: touchTarget.minHeight + 2,
     backgroundColor: colors.primary,
     borderRadius: radius.full,
     alignItems: 'center',
     justifyContent: 'center',
-    paddingHorizontal: spacing.md,
+    ...shadows.primary,
   },
-  sendText: {
-    color: colors.white,
-    fontWeight: '700',
-    fontSize: 14,
+  sendBtnIdle: {
+    opacity: 0.72,
   },
 });

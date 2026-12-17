@@ -1,7 +1,8 @@
+import { Ionicons } from '@expo/vector-icons';
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { Modal, StyleSheet, Text, View } from 'react-native';
-import { colors, radius, spacing } from '../theme';
+import { colors, radius, shadows, spacing } from '../theme';
 import { Button } from './Button';
 
 interface SafetyTipsModalProps {
@@ -9,21 +10,40 @@ interface SafetyTipsModalProps {
   onClose: () => void;
 }
 
+const TIP_ICONS: Array<keyof typeof Ionicons.glyphMap> = [
+  'shield-checkmark-outline',
+  'people-outline',
+  'chatbubble-ellipses-outline',
+  'share-social-outline',
+];
+
 export function SafetyTipsModal({ visible, onClose }: SafetyTipsModalProps) {
   const { t } = useTranslation();
+  const tips = [t('safety.tip1'), t('safety.tip2'), t('safety.tip3'), t('safety.tip4')];
 
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
       <View style={styles.backdrop}>
         <View style={styles.card}>
+          <View style={styles.heroBadge}>
+            <Ionicons name="shield-checkmark" size={28} color={colors.primary} />
+          </View>
           <Text style={styles.title}>{t('safety.title')}</Text>
           <View style={styles.list}>
-            <Text style={styles.tip}>• {t('safety.tip1')}</Text>
-            <Text style={styles.tip}>• {t('safety.tip2')}</Text>
-            <Text style={styles.tip}>• {t('safety.tip3')}</Text>
-            <Text style={styles.tip}>• {t('safety.tip4')}</Text>
+            {tips.map((tip, idx) => (
+              <View key={idx} style={styles.tipRow}>
+                <View style={styles.tipIconBox}>
+                  <Ionicons
+                    name={TIP_ICONS[idx] ?? 'checkmark-circle-outline'}
+                    size={16}
+                    color={colors.primaryDark}
+                  />
+                </View>
+                <Text style={styles.tip}>{tip}</Text>
+              </View>
+            ))}
           </View>
-          <Button title={t('safety.gotIt')} onPress={onClose} />
+          <Button title={t('safety.gotIt')} icon="checkmark-circle" onPress={onClose} />
         </View>
       </View>
     </Modal>
@@ -33,28 +53,59 @@ export function SafetyTipsModal({ visible, onClose }: SafetyTipsModalProps) {
 const styles = StyleSheet.create({
   backdrop: {
     flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.5)',
+    backgroundColor: 'rgba(15, 23, 42, 0.56)',
     justifyContent: 'center',
     padding: spacing.lg,
   },
   card: {
     backgroundColor: colors.surface,
-    borderRadius: radius.lg,
+    borderRadius: radius.xl,
     padding: spacing.xl,
+    ...shadows.lg,
+  },
+  heroBadge: {
+    width: 56,
+    height: 56,
+    borderRadius: 28,
+    backgroundColor: colors.primaryLight,
+    alignItems: 'center',
+    justifyContent: 'center',
+    alignSelf: 'center',
+    marginBottom: spacing.md,
   },
   title: {
     fontSize: 20,
-    fontWeight: '700',
-    color: colors.primaryDark,
-    marginBottom: spacing.md,
-  },
-  list: {
-    gap: spacing.sm,
+    fontWeight: '800',
+    color: colors.text,
+    textAlign: 'center',
     marginBottom: spacing.lg,
   },
+  list: {
+    gap: spacing.sm + 2,
+    marginBottom: spacing.xl,
+  },
+  tipRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: spacing.sm + 2,
+    backgroundColor: colors.background,
+    padding: spacing.md,
+    borderRadius: radius.md,
+  },
+  tipIconBox: {
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    backgroundColor: colors.primaryLight,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginTop: 1,
+  },
   tip: {
-    fontSize: 15,
-    lineHeight: 22,
+    flex: 1,
+    fontSize: 14,
+    lineHeight: 20,
     color: colors.text,
+    fontWeight: '500',
   },
 });
