@@ -183,3 +183,17 @@ export interface AuditLogItem {
   createdAt: string;
   admin: { id: string; email: string; fullName: string; role: AdminRole } | null;
 }
+
+export type BroadcastSegment = 'all' | 'active_7d' | 'flagged';
+
+export interface AdminBroadcastItem {
+  id: string;
+  segment: BroadcastSegment;
+  title: string;
+  body: string;
+  recipientCount: number;
+  createdById: string | null;
+  createdAt: string;
+  updatedAt: string;
+  createdBy: { id: string; email: string; fullName: string } | null;
+}

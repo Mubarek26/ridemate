@@ -1,6 +1,7 @@
 import {
   Body,
   Controller,
+  Delete,
   Get,
   HttpCode,
   HttpStatus,
@@ -25,6 +26,7 @@ import {
   BroadcastNotificationDto,
   CreateStaffDto,
   SetBanDto,
+  UpdateBroadcastDto,
   UpdateReportDto,
   UpdateStaffDto,
   UpdateSystemSettingsDto,
@@ -129,11 +131,38 @@ export class AdminController {
     return this.adminService.updateReport(admin, id, dto);
   }
 
+  @Get('notifications/broadcasts')
+  @AdminRoles('super_admin', 'moderator')
+  listBroadcasts(@Query('page') page?: string, @Query('limit') limit?: string) {
+    const parsedPage = page ? Math.max(1, parseInt(page, 10) || 1) : 1;
+    const parsedLimit = limit ? Math.min(100, Math.max(1, parseInt(limit, 10) || 25)) : 25;
+    return this.adminService.listBroadcasts(parsedPage, parsedLimit);
+  }
+
   @Post('notifications/broadcast')
   @HttpCode(HttpStatus.OK)
   @AdminRoles('super_admin', 'moderator')
   sendBroadcast(@CurrentAdmin() admin: AuthenticatedAdmin, @Body() dto: BroadcastNotificationDto) {
     return this.adminService.sendBroadcast(admin, dto);
+  }
+
+  @Patch('notifications/broadcasts/:id')
+  @AdminRoles('super_admin', 'moderator')
+  updateBroadcast(
+    @CurrentAdmin() admin: AuthenticatedAdmin,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: UpdateBroadcastDto,
+  ) {
+    return this.adminService.updateBroadcast(admin, id, dto);
+  }
+
+  @Delete('notifications/broadcasts/:id')
+  @AdminRoles('super_admin', 'moderator')
+  deleteBroadcast(
+    @CurrentAdmin() admin: AuthenticatedAdmin,
+    @Param('id', ParseUUIDPipe) id: string,
+  ) {
+    return this.adminService.deleteBroadcast(admin, id);
   }
 
   @Get('staff')

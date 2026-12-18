@@ -26,6 +26,7 @@ import {
   BroadcastNotificationDto,
   CreateStaffDto,
   SetBanDto,
+  UpdateBroadcastDto,
   UpdateReportDto,
   UpdateStaffDto,
   UpdateSystemSettingsDto,
@@ -612,6 +613,23 @@ export class AdminService implements OnModuleInit {
     return updated;
   }
 
+  async listBroadcasts(page = 1, limit = 25) {
+    const skip = (page - 1) * limit;
+    const [items, total] = await Promise.all([
+      this.prisma.broadcast.findMany({
+        orderBy: { createdAt: 'desc' },
+        skip,
+        take: limit,
+        include: {
+          createdBy: { select: { id: true, email: true, fullName: true } },
+        },
+      }),
+      this.prisma.broadcast.count(),
+    ]);
+
+    return { items, total, page, limit };
+  }
+
   async sendBroadcast(admin: AuthenticatedAdmin, dto: BroadcastNotificationDto) {
     const sevenDaysAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
     let userIds: string[] = [];
@@ -648,19 +666,95 @@ export class AdminService implements OnModuleInit {
       userIds = users.map((u) => u.id);
     }
 
+    const title = dto.title.trim();
+    const body = dto.body.trim();
+
+    const broadcast = await this.prisma.broadcast.create({
+      data: {
+        segment: dto.segment,
+        title,
+        body,
+        recipientCount: userIds.length,
+        createdById: admin.id,
+      },
+      include: {
+        createdBy: { select: { id: true, email: true, fullName: true } },
+      },
+    });
+
     if (userIds.length > 0) {
-      await this.notifications.notifyUsers(userIds, 'trip_match', {
-        title: dto.title.trim(),
-        body: dto.body.trim(),
-      });
+      await this.notifications.notifyUsers(
+        userIds,
+        'trip_match',
+        {
+          title,
+          body,
+          broadcastId: broadcast.id,
+        },
+        true,
+        broadcast.id,
+      );
     }
 
-    await this.recordAudit(admin, 'BROADCAST_SENT', 'broadcast', undefined, dto.title, {
+    await this.recordAudit(admin, 'BROADCAST_SENT', 'broadcast', broadcast.id, title, {
       segment: dto.segment,
       recipientCount: userIds.length,
     });
 
-    return { success: true, recipientCount: userIds.length };
+    return { success: true, recipientCount: userIds.length, broadcast };
+  }
+
+  async updateBroadcast(admin: AuthenticatedAdmin, id: string, dto: UpdateBroadcastDto) {
+    const existing = await this.prisma.broadcast.findUnique({ where: { id } });
+    if (!existing) {
+      throw new NotFoundException('Broadcast not found');
+    }
+
+    const nextTitle = dto.title !== undefined ? dto.title.trim() : existing.title;
+    const nextBody = dto.body !== undefined ? dto.body.trim() : existing.body;
+
+    if (!nextTitle || !nextBody) {
+      throw new BadRequestException('Title and message cannot be empty');
+    }
+
+    const updated = await this.prisma.$transaction(async (tx) => {
+      const saved = await tx.broadcast.update({
+        where: { id },
+        data: { title: nextTitle, body: nextBody },
+        include: {
+          createdBy: { select: { id: true, email: true, fullName: true } },
+        },
+      });
+
+      await tx.notification.updateMany({
+        where: { broadcastId: id },
+        data: {
+          payload: {
+            title: nextTitle,
+            body: nextBody,
+            broadcastId: id,
+          } as Prisma.InputJsonValue,
+        },
+      });
+
+      return saved;
+    });
+
+    await this.recordAudit(admin, 'BROADCAST_UPDATED', 'broadcast', id, nextTitle);
+
+    return updated;
+  }
+
+  async deleteBroadcast(admin: AuthenticatedAdmin, id: string) {
+    const existing = await this.prisma.broadcast.findUnique({ where: { id } });
+    if (!existing) {
+      throw new NotFoundException('Broadcast not found');
+    }
+
+    await this.prisma.broadcast.delete({ where: { id } });
+    await this.recordAudit(admin, 'BROADCAST_DELETED', 'broadcast', id, existing.title);
+
+    return { success: true, id };
   }
 
   async listStaff() {

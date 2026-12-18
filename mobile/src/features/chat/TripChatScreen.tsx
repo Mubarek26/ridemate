@@ -50,6 +50,7 @@ export function TripChatScreen({ route, navigation }: Props) {
   const [liveMessages, setLiveMessages] = useState<ChatMessage[]>([]);
   const [queuedMessages, setQueuedMessages] = useState<ChatMessage[]>([]);
   const [text, setText] = useState('');
+  const [isSending, setIsSending] = useState(false);
   const [someoneTyping, setSomeoneTyping] = useState(false);
   const [socketState, setSocketState] = useState<'connecting' | 'connected' | 'disconnected'>(
     'connecting',
@@ -57,7 +58,8 @@ export function TripChatScreen({ route, navigation }: Props) {
 
   const socketRef = useRef<Socket | null>(null);
   const typingTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const flushOfflineQueueRef = useRef<(socket: Socket | null) => Promise<void>>(async () => {});
+  const isSendingRef = useRef(false);
+  const flushOfflineQueueRef = useRef<() => Promise<void>>(async () => {});
 
   const appendUniqueMessage = useCallback((msg: ChatMessage) => {
     setLiveMessages((prev) => {
@@ -93,36 +95,19 @@ export function TripChatScreen({ route, navigation }: Props) {
     [tripId, appendUniqueMessage],
   );
 
-  const flushOfflineQueue = useCallback(
-    async (socket: Socket | null) => {
-      const pending = await getQueuedMessages(tripId);
-      for (const msg of pending) {
-        if (socket && socket.connected) {
-          await new Promise<void>((resolve) => {
-            socket.emit(
-              'send_message',
-              { tripId, body: msg.body },
-              async (ack?: { ok?: boolean; message?: ChatMessage }) => {
-                if (ack?.ok && ack.message) {
-                  appendUniqueMessage(ack.message);
-                  await removeQueuedMessage(msg.id);
-                  setQueuedMessages(await getQueuedMessages(tripId));
-                }
-                resolve();
-              },
-            );
-          });
-        } else if (!isOffline) {
-          const sent = await sendViaRest(msg.body);
-          if (sent) {
-            await removeQueuedMessage(msg.id);
-            setQueuedMessages(await getQueuedMessages(tripId));
-          }
-        }
+  const flushOfflineQueue = useCallback(async () => {
+    if (isOffline) {
+      return;
+    }
+    const pending = await getQueuedMessages(tripId);
+    for (const msg of pending) {
+      const sent = await sendViaRest(msg.body);
+      if (sent) {
+        await removeQueuedMessage(msg.id);
+        setQueuedMessages(await getQueuedMessages(tripId));
       }
-    },
-    [tripId, isOffline, appendUniqueMessage, sendViaRest],
-  );
+    }
+  }, [tripId, isOffline, sendViaRest]);
 
   useEffect(() => {
     flushOfflineQueueRef.current = flushOfflineQueue;
@@ -145,7 +130,7 @@ export function TripChatScreen({ route, navigation }: Props) {
       setSocketState('connected');
       socket.emit('join_trip', { tripId }, (ack?: { ok?: boolean }) => {
         if (ack?.ok) {
-          void flushOfflineQueueRef.current(socket);
+          void flushOfflineQueueRef.current();
         }
       });
     });
@@ -237,59 +222,27 @@ export function TripChatScreen({ route, navigation }: Props) {
 
   const sendBody = async (rawBody: string) => {
     const trimmed = rawBody.trim();
-    if (!trimmed || isCancelled) {
+    if (!trimmed || isCancelled || isSendingRef.current) {
       return;
     }
-    socketRef.current?.emit('typing', { tripId, isTyping: false });
+    isSendingRef.current = true;
+    setIsSending(true);
+    try {
+      socketRef.current?.emit('typing', { tripId, isTyping: false });
 
-    if (isOffline) {
-      await queueLocally(trimmed);
-      return;
-    }
+      if (isOffline) {
+        await queueLocally(trimmed);
+        return;
+      }
 
-    const socket = socketRef.current;
-    if (socket && socket.connected) {
-      let settled = false;
-      const fallbackTimer = setTimeout(() => {
-        if (!settled) {
-          settled = true;
-          void sendViaRest(trimmed).then(async (sent) => {
-            if (!sent) {
-              await queueLocally(trimmed);
-            }
-          });
-        }
-      }, 2500);
-
-      socket.emit(
-        'send_message',
-        { tripId, body: trimmed },
-        async (ack?: { ok?: boolean; message?: ChatMessage }) => {
-          if (settled) {
-            return;
-          }
-          settled = true;
-          clearTimeout(fallbackTimer);
-
-          if (ack?.ok && ack.message) {
-            appendUniqueMessage(ack.message);
-            return;
-          }
-
-          // Fallback to REST API (handles token refresh & transient socket state)
-          const sent = await sendViaRest(trimmed);
-          if (!sent) {
-            await queueLocally(trimmed);
-          }
-        },
-      );
-      return;
-    }
-
-    // Socket still connecting or disconnected: send immediately via REST
-    const sent = await sendViaRest(trimmed);
-    if (!sent) {
-      await queueLocally(trimmed);
+      // Send via REST so the backend persists once, handles JWT refresh, and broadcasts via Socket.IO
+      const sent = await sendViaRest(trimmed);
+      if (!sent) {
+        await queueLocally(trimmed);
+      }
+    } finally {
+      isSendingRef.current = false;
+      setIsSending(false);
     }
   };
 
@@ -435,7 +388,8 @@ export function TripChatScreen({ route, navigation }: Props) {
               ].map((phrase) => (
                 <TouchableOpacity
                   key={phrase}
-                  style={styles.quickChip}
+                  style={[styles.quickChip, isSending && styles.quickChipDisabled]}
+                  disabled={isSending}
                   onPress={() => void sendBody(phrase)}
                 >
                   <Text style={styles.quickChipText}>{phrase}</Text>
@@ -456,7 +410,8 @@ export function TripChatScreen({ route, navigation }: Props) {
               />
               <TouchableOpacity
                 onPress={() => void handleSend()}
-                style={[styles.sendBtn, !text.trim() && styles.sendBtnIdle]}
+                disabled={isSending}
+                style={[styles.sendBtn, (!text.trim() || isSending) && styles.sendBtnIdle]}
                 accessibilityRole="button"
                 accessibilityLabel={t('chat.send')}
               >
@@ -674,6 +629,9 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     borderWidth: 1,
     borderColor: '#CBE7DC',
+  },
+  quickChipDisabled: {
+    opacity: 0.6,
   },
   quickChipText: {
     fontSize: 12,

@@ -252,18 +252,38 @@ model Block {
 }
 
 model Notification {
-  id        String    @id @default(uuid()) @db.Uuid
-  userId    String    @map("user_id") @db.Uuid
-  type      String
-  payload   Json
-  readAt    DateTime? @map("read_at") @db.Timestamptz(6)
-  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+  id          String     @id @default(uuid()) @db.Uuid
+  userId      String     @map("user_id") @db.Uuid
+  broadcastId String?    @map("broadcast_id") @db.Uuid
+  type        String
+  payload     Json
+  readAt      DateTime?  @map("read_at") @db.Timestamptz(6)
+  createdAt   DateTime   @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt   DateTime   @updatedAt @map("updated_at") @db.Timestamptz(6)
 
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user      User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  broadcast Broadcast? @relation(fields: [broadcastId], references: [id], onDelete: Cascade)
 
   @@index([userId, createdAt])
+  @@index([broadcastId])
   @@map("notifications")
+}
+
+model Broadcast {
+  id             String   @id @default(uuid()) @db.Uuid
+  segment        String
+  title          String
+  body           String
+  recipientCount Int      @default(0) @map("recipient_count")
+  createdById    String?  @map("created_by_id") @db.Uuid
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt      DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  createdBy     AdminUser?     @relation("CreatedBroadcasts", fields: [createdById], references: [id], onDelete: SetNull)
+  notifications Notification[]
+
+  @@index([createdAt])
+  @@map("broadcasts")
 }
 
 model AdminUser {
@@ -277,9 +297,10 @@ model AdminUser {
   createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt    DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
 
-  auditLogs       AdminAuditLog[]
-  updatedSettings SystemSetting[]
-  assignedReports Report[]        @relation("AssignedReports")
+  auditLogs         AdminAuditLog[]
+  updatedSettings   SystemSetting[]
+  assignedReports   Report[]        @relation("AssignedReports")
+  createdBroadcasts Broadcast[]     @relation("CreatedBroadcasts")
 
   @@map("admin_users")
 }

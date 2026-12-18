@@ -6,8 +6,8 @@ import {
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import * as Notifications from 'expo-notifications';
 import { StatusBar } from 'expo-status-bar';
-import React, { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, StyleSheet, View } from 'react-native';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { ActivityIndicator, Platform, StyleSheet, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { io } from 'socket.io-client';
 import { apiClient, refreshAccessToken, SOCKET_BASE_URL } from './src/api/client';
@@ -37,11 +37,26 @@ export const navigationRef = createNavigationContainerRef<RootStackParamList>();
 export default function App() {
   const hydrated = useAuthStore((s) => s.hydrated);
   const accessToken = useAuthStore((s) => s.accessToken);
+  const user = useAuthStore((s) => s.user);
   const hydrate = useAuthStore((s) => s.hydrate);
   const setOffline = useAuthStore((s) => s.setOffline);
 
   const [toastNotification, setToastNotification] = useState<NotificationItem | null>(null);
   const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const pendingNotificationsNavRef = useRef(false);
+  const handledResponseIdsRef = useRef<Set<string>>(new Set());
+
+  const canOpenNotificationsScreen = Boolean(hydrated && accessToken && user?.fullName);
+
+  const openNotificationsScreen = useCallback(() => {
+    void queryClient.invalidateQueries({ queryKey: ['notifications'] });
+    if (canOpenNotificationsScreen && navigationRef.isReady()) {
+      pendingNotificationsNavRef.current = false;
+      navigationRef.navigate('Notifications');
+      return;
+    }
+    pendingNotificationsNavRef.current = true;
+  }, [canOpenNotificationsScreen]);
 
   useEffect(() => {
     void hydrate();
@@ -119,36 +134,40 @@ export default function App() {
   }, [accessToken]);
 
   useEffect(() => {
-    const navigateFromPushData = (data: Record<string, unknown> | undefined) => {
-      const tripId = typeof data?.tripId === 'string' ? data.tripId : undefined;
-      const type = typeof data?.type === 'string' ? data.type : undefined;
-      if (!tripId || !navigationRef.isReady()) {
+    if (pendingNotificationsNavRef.current && canOpenNotificationsScreen && navigationRef.isReady()) {
+      pendingNotificationsNavRef.current = false;
+      navigationRef.navigate('Notifications');
+    }
+  }, [canOpenNotificationsScreen]);
+
+  useEffect(() => {
+    if (Platform.OS === 'web') {
+      return;
+    }
+
+    const handleNotificationResponse = (response: Notifications.NotificationResponse) => {
+      const responseId = response.notification.request.identifier;
+      if (handledResponseIdsRef.current.has(responseId)) {
         return;
       }
-      if (type === 'member_removed' || type === 'request_rejected') {
-        return;
-      }
-      if (type === 'new_message') {
-        navigationRef.navigate('TripChat', { tripId });
-      } else if (type === 'rate_prompt') {
-        navigationRef.navigate('RateTrip', { tripId });
-      } else {
-        navigationRef.navigate('TripDetails', { tripId });
-      }
+      handledResponseIdsRef.current.add(responseId);
+      openNotificationsScreen();
     };
 
-    const subscription = Notifications.addNotificationResponseReceivedListener((response) => {
-      navigateFromPushData(response.notification.request.content.data);
-    });
+    const subscription = Notifications.addNotificationResponseReceivedListener(
+      handleNotificationResponse,
+    );
 
-    void Notifications.getLastNotificationResponseAsync().then((response) => {
-      if (response) {
-        navigateFromPushData(response.notification.request.content.data);
-      }
-    });
+    void Notifications.getLastNotificationResponseAsync()
+      .then((response) => {
+        if (response) {
+          handleNotificationResponse(response);
+        }
+      })
+      .catch(() => undefined);
 
     return () => subscription.remove();
-  }, []);
+  }, [openNotificationsScreen]);
 
   const handleToastPress = (item: NotificationItem) => {
     setToastNotification(null);
@@ -159,21 +178,7 @@ export default function App() {
         .catch(() => undefined);
     }
 
-    const tripId = item.payload?.tripId;
-    if (
-      tripId &&
-      item.type !== 'member_removed' &&
-      item.type !== 'request_rejected' &&
-      navigationRef.isReady()
-    ) {
-      if (item.type === 'new_message') {
-        navigationRef.navigate('TripChat', { tripId });
-      } else if (item.type === 'rate_prompt') {
-        navigationRef.navigate('RateTrip', { tripId });
-      } else {
-        navigationRef.navigate('TripDetails', { tripId });
-      }
-    }
+    openNotificationsScreen();
   };
 
   if (!hydrated) {
@@ -187,7 +192,15 @@ export default function App() {
   return (
     <SafeAreaProvider>
       <QueryClientProvider client={queryClient}>
-        <NavigationContainer ref={navigationRef}>
+        <NavigationContainer
+          ref={navigationRef}
+          onReady={() => {
+            if (pendingNotificationsNavRef.current && canOpenNotificationsScreen) {
+              pendingNotificationsNavRef.current = false;
+              navigationRef.navigate('Notifications');
+            }
+          }}
+        >
           <StatusBar style="dark" />
           <RootNavigator />
           <NotificationToast

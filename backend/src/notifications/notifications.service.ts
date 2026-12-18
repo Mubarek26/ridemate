@@ -50,12 +50,14 @@ export class NotificationsService {
     type: NotificationType,
     payload: NotificationPayload,
     sendPush = true,
+    broadcastId?: string,
   ): Promise<void> {
     const created = await this.prisma.notification.create({
       data: {
         userId,
         type,
         payload: payload as Prisma.InputJsonValue,
+        ...(broadcastId ? { broadcastId } : {}),
       },
     });
 
@@ -104,9 +106,12 @@ export class NotificationsService {
     type: NotificationType,
     payload: NotificationPayload,
     sendPush = true,
+    broadcastId?: string,
   ): Promise<void> {
     const uniqueIds = Array.from(new Set(userIds));
-    await Promise.all(uniqueIds.map((uid) => this.notifyUser(uid, type, payload, sendPush)));
+    await Promise.all(
+      uniqueIds.map((uid) => this.notifyUser(uid, type, payload, sendPush, broadcastId)),
+    );
   }
 
   async listForUser(userId: string, limit = 50) {

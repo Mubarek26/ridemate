@@ -1,5 +1,6 @@
 import { apiClient } from './client';
 import type {
+  AdminBroadcastItem,
   AdminProfile,
   AdminReportItem,
   AdminRole,
@@ -9,6 +10,7 @@ import type {
   AdminUserItem,
   AnalyticsOverview,
   AuditLogItem,
+  BroadcastSegment,
   HotspotPoint,
   LoginResponse,
   PaginatedResponse,
@@ -125,14 +127,44 @@ export const adminApi = {
     return data;
   },
 
+  listBroadcasts: async (params?: {
+    page?: number;
+    limit?: number;
+  }): Promise<PaginatedResponse<AdminBroadcastItem>> => {
+    const { data } = await apiClient.get<PaginatedResponse<AdminBroadcastItem>>(
+      '/admin/notifications/broadcasts',
+      { params },
+    );
+    return data;
+  },
+
   broadcastNotification: async (payload: {
-    segment: 'all' | 'active_7d' | 'flagged';
+    segment: BroadcastSegment;
     title: string;
     body: string;
-  }): Promise<{ success: boolean; recipientCount: number }> => {
-    const { data } = await apiClient.post<{ success: boolean; recipientCount: number }>(
-      '/admin/notifications/broadcast',
+  }): Promise<{ success: boolean; recipientCount: number; broadcast: AdminBroadcastItem }> => {
+    const { data } = await apiClient.post<{
+      success: boolean;
+      recipientCount: number;
+      broadcast: AdminBroadcastItem;
+    }>('/admin/notifications/broadcast', payload);
+    return data;
+  },
+
+  updateBroadcast: async (
+    id: string,
+    payload: { title?: string; body?: string },
+  ): Promise<AdminBroadcastItem> => {
+    const { data } = await apiClient.patch<AdminBroadcastItem>(
+      `/admin/notifications/broadcasts/${id}`,
       payload,
+    );
+    return data;
+  },
+
+  deleteBroadcast: async (id: string): Promise<{ success: boolean; id: string }> => {
+    const { data } = await apiClient.delete<{ success: boolean; id: string }>(
+      `/admin/notifications/broadcasts/${id}`,
     );
     return data;
   },

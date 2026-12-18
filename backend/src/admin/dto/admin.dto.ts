@@ -185,6 +185,20 @@ export class BroadcastNotificationDto {
   body!: string;
 }
 
+export class UpdateBroadcastDto {
+  @IsOptional()
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(120)
+  title?: string;
+
+  @IsOptional()
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(500)
+  body?: string;
+}
+
 export class UpdateSystemSettingsDto {
   @IsOptional()
   @IsInt()
