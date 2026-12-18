@@ -18,12 +18,14 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import splashLogo from '../../../assets/splash-icon.png';
 import { AuthStackParamList } from '../../navigation/types';
 import { useAuthStore } from '../../store/authStore';
-import { colors, radius, shadows, spacing, touchTarget } from '../../theme';
+import { ThemeColors, radius, shadows, spacing, touchTarget, useTheme, useThemedStyles } from '../../theme';
 
 type Props = NativeStackScreenProps<AuthStackParamList, 'Welcome'>;
 
 export function WelcomeScreen({ navigation }: Props) {
   const { t, i18n } = useTranslation();
+  const { colors } = useTheme();
+  const styles = useThemedStyles(createStyles);
   const setLanguage = useAuthStore((s) => s.setLanguage);
   const { width } = useWindowDimensions();
   const scrollRef = useRef<ScrollView>(null);
@@ -188,14 +190,14 @@ export function WelcomeScreen({ navigation }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (colors: ThemeColors) => StyleSheet.create({
   root: {
     flex: 1,
-    backgroundColor: colors.primaryDark,
+    backgroundColor: colors.heroBg,
   },
   heroSafe: {
     height: '49%',
-    backgroundColor: colors.primaryDark,
+    backgroundColor: colors.heroBg,
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingBottom: spacing.xl,
@@ -209,7 +211,7 @@ const styles = StyleSheet.create({
     width: 240,
     height: 240,
     borderRadius: 120,
-    backgroundColor: colors.primary,
+    backgroundColor: colors.heroGlow,
     opacity: 0.75,
   },
   heroBgCircleRight: {
@@ -228,7 +230,7 @@ const styles = StyleSheet.create({
     width: 180,
     height: 96,
     borderRadius: 48,
-    backgroundColor: colors.primary,
+    backgroundColor: colors.heroGlow,
     opacity: 0.4,
   },
   topRow: {

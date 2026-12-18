@@ -25,9 +25,19 @@ import { useTripDetailsQuery, useTripMessagesQuery } from '../../api/hooks';
 import { OfflineBanner } from '../../components/OfflineBanner';
 import { RootStackParamList } from '../../navigation/types';
 import { useAuthStore } from '../../store/authStore';
-import { colors, radius, shadows, spacing, touchTarget, webNoOutlineStyle } from '../../theme';
+import {
+  radius,
+  shadows,
+  spacing,
+  ThemeColors,
+  touchTarget,
+  useTheme,
+  useThemedStyles,
+  webNoOutlineStyle,
+} from '../../theme';
 import { ChatMessage } from '../../types/api';
 import { formatDateTime, formatEtb } from '../../utils/format';
+import { triggerHaptic } from '../../utils/haptics';
 import {
   enqueueOfflineMessage,
   getQueuedMessages,
@@ -39,6 +49,8 @@ type Props = NativeStackScreenProps<RootStackParamList, 'TripChat'>;
 export function TripChatScreen({ route, navigation }: Props) {
   const { tripId } = route.params;
   const { t, i18n } = useTranslation();
+  const { colors } = useTheme();
+  const styles = useThemedStyles(createStyles);
   const qc = useQueryClient();
   const me = useAuthStore((s) => s.user);
   const accessToken = useAuthStore((s) => s.accessToken);
@@ -227,6 +239,7 @@ export function TripChatScreen({ route, navigation }: Props) {
     }
     isSendingRef.current = true;
     setIsSending(true);
+    triggerHaptic('light');
     try {
       socketRef.current?.emit('typing', { tripId, isTyping: false });
 
@@ -425,251 +438,252 @@ export function TripChatScreen({ route, navigation }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
-  safe: {
-    flex: 1,
-    backgroundColor: colors.background,
-  },
-  flex: {
-    flex: 1,
-  },
-  pinnedCard: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    backgroundColor: colors.primaryLight,
-    paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.sm + 2,
-    borderBottomWidth: 1,
-    borderBottomColor: '#CBE7DC',
-  },
-  pinnedInfo: {
-    flex: 1,
-    minHeight: touchTarget.minHeight,
-    justifyContent: 'center',
-  },
-  pinnedHeaderRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    marginBottom: 2,
-  },
-  statusDot: {
-    width: 8,
-    height: 8,
-    borderRadius: 4,
-  },
-  dotLive: {
-    backgroundColor: colors.success,
-  },
-  dotConnecting: {
-    backgroundColor: colors.accent,
-  },
-  dotOffline: {
-    backgroundColor: colors.danger,
-  },
-  statusLabel: {
-    fontSize: 11,
-    fontWeight: '800',
-    color: colors.primaryDark,
-    textTransform: 'uppercase',
-    letterSpacing: 0.4,
-  },
-  pinnedTitle: {
-    fontSize: 13,
-    fontWeight: '700',
-    color: colors.primaryDark,
-  },
-  vehicleRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 5,
-    marginTop: 2,
-  },
-  vehiclePinned: {
-    fontSize: 12,
-    fontWeight: '700',
-    color: colors.accentDark,
-    flex: 1,
-  },
-  callBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 5,
-    minHeight: touchTarget.minHeight,
-    paddingHorizontal: spacing.md,
-    backgroundColor: colors.primary,
-    borderRadius: radius.full,
-    justifyContent: 'center',
-    marginLeft: spacing.sm,
-    ...shadows.primary,
-  },
-  callText: {
-    color: colors.white,
-    fontWeight: '700',
-    fontSize: 13,
-  },
-  listContent: {
-    padding: spacing.lg,
-  },
-  emptyBox: {
-    padding: spacing.xl,
-    alignItems: 'center',
-  },
-  emptyIconCircle: {
-    width: 52,
-    height: 52,
-    borderRadius: 26,
-    backgroundColor: colors.primaryLight,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: spacing.sm,
-  },
-  emptyText: {
-    fontSize: 13,
-    color: colors.textMuted,
-    textAlign: 'center',
-  },
-  systemRow: {
-    alignItems: 'center',
-    marginVertical: spacing.sm,
-  },
-  systemText: {
-    fontSize: 12,
-    fontWeight: '600',
-    color: colors.textSecondary,
-    backgroundColor: colors.surfaceMuted,
-    paddingHorizontal: spacing.md,
-    paddingVertical: 5,
-    borderRadius: radius.full,
-    textAlign: 'center',
-  },
-  msgWrapper: {
-    marginBottom: spacing.md,
-    maxWidth: '82%',
-  },
-  msgRight: {
-    alignSelf: 'flex-end',
-    alignItems: 'flex-end',
-  },
-  msgLeft: {
-    alignSelf: 'flex-start',
-    alignItems: 'flex-start',
-  },
-  senderName: {
-    fontSize: 12,
-    fontWeight: '700',
-    color: colors.textSecondary,
-    marginBottom: 3,
-    marginLeft: 4,
-  },
-  bubble: {
-    paddingHorizontal: spacing.md + 2,
-    paddingVertical: spacing.sm + 3,
-    borderRadius: radius.lg,
-  },
-  bubbleMe: {
-    backgroundColor: colors.primary,
-    borderBottomRightRadius: 4,
-    ...shadows.sm,
-  },
-  bubbleOther: {
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderBottomLeftRadius: 4,
-    ...shadows.sm,
-  },
-  msgBody: {
-    fontSize: 15,
-    lineHeight: 20,
-  },
-  msgBodyMe: {
-    color: colors.white,
-  },
-  msgBodyOther: {
-    color: colors.text,
-  },
-  msgTime: {
-    fontSize: 11,
-    color: colors.textMuted,
-    marginTop: 3,
-    marginHorizontal: 4,
-  },
-  typingText: {
-    paddingHorizontal: spacing.lg,
-    paddingBottom: spacing.xs,
-    fontSize: 12,
-    color: colors.textMuted,
-    fontStyle: 'italic',
-  },
-  readOnlyBar: {
-    padding: spacing.md,
-    backgroundColor: colors.surfaceMuted,
-    alignItems: 'center',
-  },
-  readOnlyText: {
-    color: colors.textSecondary,
-    fontSize: 13,
-    fontWeight: '600',
-  },
-  quickStatusRow: {
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.xs + 2,
-    gap: spacing.xs + 2,
-    backgroundColor: colors.surface,
-    borderTopWidth: 1,
-    borderTopColor: colors.surfaceMuted,
-  },
-  quickChip: {
-    minHeight: 34,
-    paddingHorizontal: spacing.md,
-    borderRadius: radius.full,
-    backgroundColor: colors.primaryLight,
-    justifyContent: 'center',
-    borderWidth: 1,
-    borderColor: '#CBE7DC',
-  },
-  quickChipDisabled: {
-    opacity: 0.6,
-  },
-  quickChipText: {
-    fontSize: 12,
-    fontWeight: '700',
-    color: colors.primaryDark,
-  },
-  inputBar: {
-    flexDirection: 'row',
-    alignItems: 'flex-end',
-    padding: spacing.sm + 2,
-    backgroundColor: colors.surface,
-    borderTopWidth: 1,
-    borderTopColor: colors.border,
-    gap: spacing.sm,
-  },
-  input: {
-    flex: 1,
-    minHeight: touchTarget.minHeight,
-    maxHeight: 110,
-    backgroundColor: colors.background,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: radius.xl,
-    paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.sm + 2,
-    fontSize: 15,
-    color: colors.text,
-  },
-  sendBtn: {
-    width: touchTarget.minHeight + 2,
-    height: touchTarget.minHeight + 2,
-    backgroundColor: colors.primary,
-    borderRadius: radius.full,
-    alignItems: 'center',
-    justifyContent: 'center',
-    ...shadows.primary,
-  },
-  sendBtnIdle: {
-    opacity: 0.72,
-  },
-});
+const createStyles = (theme: ThemeColors) =>
+  StyleSheet.create({
+    safe: {
+      flex: 1,
+      backgroundColor: theme.background,
+    },
+    flex: {
+      flex: 1,
+    },
+    pinnedCard: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      backgroundColor: theme.primaryLight,
+      paddingHorizontal: spacing.lg,
+      paddingVertical: spacing.sm + 2,
+      borderBottomWidth: 1,
+      borderBottomColor: theme.primaryBorder,
+    },
+    pinnedInfo: {
+      flex: 1,
+      minHeight: touchTarget.minHeight,
+      justifyContent: 'center',
+    },
+    pinnedHeaderRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 6,
+      marginBottom: 2,
+    },
+    statusDot: {
+      width: 8,
+      height: 8,
+      borderRadius: 4,
+    },
+    dotLive: {
+      backgroundColor: theme.success,
+    },
+    dotConnecting: {
+      backgroundColor: theme.accent,
+    },
+    dotOffline: {
+      backgroundColor: theme.danger,
+    },
+    statusLabel: {
+      fontSize: 11,
+      fontWeight: '800',
+      color: theme.primaryDark,
+      textTransform: 'uppercase',
+      letterSpacing: 0.4,
+    },
+    pinnedTitle: {
+      fontSize: 13,
+      fontWeight: '700',
+      color: theme.primaryDark,
+    },
+    vehicleRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 5,
+      marginTop: 2,
+    },
+    vehiclePinned: {
+      fontSize: 12,
+      fontWeight: '700',
+      color: theme.accentDark,
+      flex: 1,
+    },
+    callBtn: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 5,
+      minHeight: touchTarget.minHeight,
+      paddingHorizontal: spacing.md,
+      backgroundColor: theme.primary,
+      borderRadius: radius.full,
+      justifyContent: 'center',
+      marginLeft: spacing.sm,
+      ...shadows.primary,
+    },
+    callText: {
+      color: theme.white,
+      fontWeight: '700',
+      fontSize: 13,
+    },
+    listContent: {
+      padding: spacing.lg,
+    },
+    emptyBox: {
+      padding: spacing.xl,
+      alignItems: 'center',
+    },
+    emptyIconCircle: {
+      width: 52,
+      height: 52,
+      borderRadius: 26,
+      backgroundColor: theme.primaryLight,
+      alignItems: 'center',
+      justifyContent: 'center',
+      marginBottom: spacing.sm,
+    },
+    emptyText: {
+      fontSize: 13,
+      color: theme.textMuted,
+      textAlign: 'center',
+    },
+    systemRow: {
+      alignItems: 'center',
+      marginVertical: spacing.sm,
+    },
+    systemText: {
+      fontSize: 12,
+      fontWeight: '600',
+      color: theme.textSecondary,
+      backgroundColor: theme.surfaceMuted,
+      paddingHorizontal: spacing.md,
+      paddingVertical: 5,
+      borderRadius: radius.full,
+      textAlign: 'center',
+    },
+    msgWrapper: {
+      marginBottom: spacing.md,
+      maxWidth: '82%',
+    },
+    msgRight: {
+      alignSelf: 'flex-end',
+      alignItems: 'flex-end',
+    },
+    msgLeft: {
+      alignSelf: 'flex-start',
+      alignItems: 'flex-start',
+    },
+    senderName: {
+      fontSize: 12,
+      fontWeight: '700',
+      color: theme.textSecondary,
+      marginBottom: 3,
+      marginLeft: 4,
+    },
+    bubble: {
+      paddingHorizontal: spacing.md + 2,
+      paddingVertical: spacing.sm + 3,
+      borderRadius: radius.lg,
+    },
+    bubbleMe: {
+      backgroundColor: theme.primary,
+      borderBottomRightRadius: 4,
+      ...shadows.sm,
+    },
+    bubbleOther: {
+      backgroundColor: theme.surface,
+      borderWidth: 1,
+      borderColor: theme.border,
+      borderBottomLeftRadius: 4,
+      ...shadows.sm,
+    },
+    msgBody: {
+      fontSize: 15,
+      lineHeight: 20,
+    },
+    msgBodyMe: {
+      color: theme.white,
+    },
+    msgBodyOther: {
+      color: theme.text,
+    },
+    msgTime: {
+      fontSize: 11,
+      color: theme.textMuted,
+      marginTop: 3,
+      marginHorizontal: 4,
+    },
+    typingText: {
+      paddingHorizontal: spacing.lg,
+      paddingBottom: spacing.xs,
+      fontSize: 12,
+      color: theme.textMuted,
+      fontStyle: 'italic',
+    },
+    readOnlyBar: {
+      padding: spacing.md,
+      backgroundColor: theme.surfaceMuted,
+      alignItems: 'center',
+    },
+    readOnlyText: {
+      color: theme.textSecondary,
+      fontSize: 13,
+      fontWeight: '600',
+    },
+    quickStatusRow: {
+      paddingHorizontal: spacing.md,
+      paddingVertical: spacing.xs + 2,
+      gap: spacing.xs + 2,
+      backgroundColor: theme.surface,
+      borderTopWidth: 1,
+      borderTopColor: theme.surfaceMuted,
+    },
+    quickChip: {
+      minHeight: 34,
+      paddingHorizontal: spacing.md,
+      borderRadius: radius.full,
+      backgroundColor: theme.primaryLight,
+      justifyContent: 'center',
+      borderWidth: 1,
+      borderColor: theme.primaryBorder,
+    },
+    quickChipDisabled: {
+      opacity: 0.6,
+    },
+    quickChipText: {
+      fontSize: 12,
+      fontWeight: '700',
+      color: theme.primaryDark,
+    },
+    inputBar: {
+      flexDirection: 'row',
+      alignItems: 'flex-end',
+      padding: spacing.sm + 2,
+      backgroundColor: theme.surface,
+      borderTopWidth: 1,
+      borderTopColor: theme.border,
+      gap: spacing.sm,
+    },
+    input: {
+      flex: 1,
+      minHeight: touchTarget.minHeight,
+      maxHeight: 110,
+      backgroundColor: theme.background,
+      borderWidth: 1,
+      borderColor: theme.border,
+      borderRadius: radius.xl,
+      paddingHorizontal: spacing.lg,
+      paddingVertical: spacing.sm + 2,
+      fontSize: 15,
+      color: theme.text,
+    },
+    sendBtn: {
+      width: touchTarget.minHeight + 2,
+      height: touchTarget.minHeight + 2,
+      backgroundColor: theme.primary,
+      borderRadius: radius.full,
+      alignItems: 'center',
+      justifyContent: 'center',
+      ...shadows.primary,
+    },
+    sendBtnIdle: {
+      opacity: 0.72,
+    },
+  });

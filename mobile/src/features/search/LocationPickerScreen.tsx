@@ -23,7 +23,7 @@ import { Input } from '../../components/Input';
 import { OsmMapView } from '../../components/OsmMapView';
 import { RootStackParamList } from '../../navigation/types';
 import { useLocationDraftStore } from '../../store/locationDraftStore';
-import { colors, radius, spacing, touchTarget, webNoOutlineStyle } from '../../theme';
+import { ThemeColors, radius, spacing, touchTarget, useTheme, useThemedStyles, webNoOutlineStyle } from '../../theme';
 import { PlaceSuggestion } from '../../types/api';
 import { getSavedPlaceIconEmoji } from '../../utils/format';
 import { getRecentPlaces, saveRecentPlace } from '../../utils/offlineCache';
@@ -38,6 +38,8 @@ const DEBOUNCE_MS = 250;
 export function LocationPickerScreen({ route, navigation }: Props) {
   const { target, initialLat, initialLng, initialLabel } = route.params;
   const { t } = useTranslation();
+  const { colors } = useTheme();
+  const styles = useThemedStyles(createStyles);
   const setPickedLocation = useLocationDraftStore((s) => s.setPickedLocation);
   const savedPlacesQuery = useSavedPlacesQuery();
   const savedPlaces = savedPlacesQuery.data ?? [];
@@ -442,7 +444,7 @@ export function LocationPickerScreen({ route, navigation }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (colors: ThemeColors) => StyleSheet.create({
   safe: {
     flex: 1,
     backgroundColor: colors.background,

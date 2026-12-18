@@ -14,12 +14,22 @@ import {
   UserSummary,
 } from '../types/api';
 import {
+  cacheCommuteAlerts,
   cacheMyTrips,
   cacheNearbyTrips,
+  cacheNotifications,
+  cacheSavedPlaces,
   cacheSearchResults,
+  cacheTripDetail,
+  cacheTripMessages,
+  loadCachedCommuteAlerts,
   loadCachedMyTrips,
   loadCachedNearbyTrips,
+  loadCachedNotifications,
+  loadCachedSavedPlaces,
   loadCachedSearchResults,
+  loadCachedTripDetail,
+  loadCachedTripMessages,
 } from '../utils/offlineCache';
 import { apiClient } from './client';
 
@@ -133,8 +143,17 @@ export function useTripDetailsQuery(tripId: string) {
     queryKey: ['trip', tripId],
     enabled: Boolean(tripId),
     queryFn: async () => {
-      const { data } = await apiClient.get<TripDetail>(`/trips/${tripId}`);
-      return data;
+      try {
+        const { data } = await apiClient.get<TripDetail>(`/trips/${tripId}`);
+        await cacheTripDetail(data);
+        return data;
+      } catch (err) {
+        const cached = await loadCachedTripDetail(tripId);
+        if (cached) {
+          return cached;
+        }
+        throw err;
+      }
     },
   });
 }
@@ -155,10 +174,19 @@ export function useTripMessagesQuery(tripId: string) {
     queryKey: ['trip', tripId, 'messages'],
     enabled: Boolean(tripId),
     queryFn: async () => {
-      const { data } = await apiClient.get<{ messages: ChatMessage[]; nextCursor: string | null }>(
-        `/trips/${tripId}/messages`,
-      );
-      return data;
+      try {
+        const { data } = await apiClient.get<{ messages: ChatMessage[]; nextCursor: string | null }>(
+          `/trips/${tripId}/messages`,
+        );
+        await cacheTripMessages(tripId, data);
+        return data;
+      } catch (err) {
+        const cached = await loadCachedTripMessages(tripId);
+        if (cached) {
+          return cached;
+        }
+        throw err;
+      }
     },
   });
 }
@@ -197,8 +225,17 @@ export function useNotificationsQuery() {
   return useQuery({
     queryKey: ['notifications'],
     queryFn: async () => {
-      const { data } = await apiClient.get<NotificationItem[]>('/notifications');
-      return data;
+      try {
+        const { data } = await apiClient.get<NotificationItem[]>('/notifications');
+        await cacheNotifications(data);
+        return data;
+      } catch (err) {
+        const cached = await loadCachedNotifications();
+        if (cached.length > 0) {
+          return cached;
+        }
+        throw err;
+      }
     },
   });
 }
@@ -384,8 +421,17 @@ export function useSavedPlacesQuery() {
     queryKey: ['commute', 'places'],
     enabled: Boolean(accessToken),
     queryFn: async () => {
-      const { data } = await apiClient.get<SavedPlace[]>('/commute/places');
-      return data;
+      try {
+        const { data } = await apiClient.get<SavedPlace[]>('/commute/places');
+        await cacheSavedPlaces(data);
+        return data;
+      } catch (err) {
+        const cached = await loadCachedSavedPlaces();
+        if (cached.length > 0) {
+          return cached;
+        }
+        throw err;
+      }
     },
   });
 }
@@ -427,8 +473,17 @@ export function useCommuteAlertsQuery() {
     queryKey: ['commute', 'alerts'],
     enabled: Boolean(accessToken),
     queryFn: async () => {
-      const { data } = await apiClient.get<CommuteAlert[]>('/commute/alerts');
-      return data;
+      try {
+        const { data } = await apiClient.get<CommuteAlert[]>('/commute/alerts');
+        await cacheCommuteAlerts(data);
+        return data;
+      } catch (err) {
+        const cached = await loadCachedCommuteAlerts();
+        if (cached.length > 0) {
+          return cached;
+        }
+        throw err;
+      }
     },
   });
 }

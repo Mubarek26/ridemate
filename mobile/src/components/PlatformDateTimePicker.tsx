@@ -2,7 +2,7 @@ import DateTimePicker from '@react-native-community/datetimepicker';
 import React, { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Modal, Platform, Pressable, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
-import { colors, radius, spacing, touchTarget } from '../theme';
+import { radius, spacing, ThemeColors, touchTarget, useTheme, useThemedStyles } from '../theme';
 
 export interface PlatformDateTimePickerProps {
   value: Date;
@@ -20,6 +20,8 @@ export function PlatformDateTimePicker({
   onClose,
 }: PlatformDateTimePickerProps) {
   const { t } = useTranslation();
+  const { isDark } = useTheme();
+  const styles = useThemedStyles(createStyles);
   const [draft, setDraft] = useState<Date>(value);
 
   useEffect(() => {
@@ -64,7 +66,7 @@ export function PlatformDateTimePicker({
             mode={mode}
             minimumDate={minimumDate}
             display="spinner"
-            themeVariant="light"
+            themeVariant={isDark ? 'dark' : 'light'}
             onChange={(_e, selected) => {
               if (selected) {
                 setDraft(selected);
@@ -77,40 +79,41 @@ export function PlatformDateTimePicker({
   );
 }
 
-const styles = StyleSheet.create({
-  backdrop: {
-    flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.35)',
-    justifyContent: 'flex-end',
-  },
-  sheet: {
-    backgroundColor: colors.surface,
-    borderTopLeftRadius: radius.lg,
-    borderTopRightRadius: radius.lg,
-    paddingBottom: spacing.xl,
-  },
-  header: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    paddingHorizontal: spacing.md,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.border,
-  },
-  headerBtn: {
-    minHeight: touchTarget.minHeight,
-    minWidth: touchTarget.minWidth,
-    justifyContent: 'center',
-    paddingHorizontal: spacing.sm,
-  },
-  cancelText: {
-    fontSize: 15,
-    color: colors.textSecondary,
-    fontWeight: '600',
-  },
-  doneText: {
-    fontSize: 15,
-    color: colors.primary,
-    fontWeight: '700',
-  },
-});
+const createStyles = (theme: ThemeColors) =>
+  StyleSheet.create({
+    backdrop: {
+      flex: 1,
+      backgroundColor: 'rgba(0,0,0,0.45)',
+      justifyContent: 'flex-end',
+    },
+    sheet: {
+      backgroundColor: theme.surface,
+      borderTopLeftRadius: radius.lg,
+      borderTopRightRadius: radius.lg,
+      paddingBottom: spacing.xl,
+    },
+    header: {
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      alignItems: 'center',
+      paddingHorizontal: spacing.md,
+      borderBottomWidth: 1,
+      borderBottomColor: theme.border,
+    },
+    headerBtn: {
+      minHeight: touchTarget.minHeight,
+      minWidth: touchTarget.minWidth,
+      justifyContent: 'center',
+      paddingHorizontal: spacing.sm,
+    },
+    cancelText: {
+      fontSize: 15,
+      color: theme.textSecondary,
+      fontWeight: '600',
+    },
+    doneText: {
+      fontSize: 15,
+      color: theme.primary,
+      fontWeight: '700',
+    },
+  });

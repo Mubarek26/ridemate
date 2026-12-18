@@ -2,7 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { Modal, StyleSheet, Text, View } from 'react-native';
-import { colors, radius, shadows, spacing } from '../theme';
+import { radius, shadows, spacing, ThemeColors, useTheme, useThemedStyles } from '../theme';
 import { Button } from './Button';
 
 interface SafetyTipsModalProps {
@@ -19,6 +19,8 @@ const TIP_ICONS: Array<keyof typeof Ionicons.glyphMap> = [
 
 export function SafetyTipsModal({ visible, onClose }: SafetyTipsModalProps) {
   const { t } = useTranslation();
+  const { colors } = useTheme();
+  const styles = useThemedStyles(createStyles);
   const tips = [t('safety.tip1'), t('safety.tip2'), t('safety.tip3'), t('safety.tip4')];
 
   return (
@@ -50,62 +52,65 @@ export function SafetyTipsModal({ visible, onClose }: SafetyTipsModalProps) {
   );
 }
 
-const styles = StyleSheet.create({
-  backdrop: {
-    flex: 1,
-    backgroundColor: 'rgba(15, 23, 42, 0.56)',
-    justifyContent: 'center',
-    padding: spacing.lg,
-  },
-  card: {
-    backgroundColor: colors.surface,
-    borderRadius: radius.xl,
-    padding: spacing.xl,
-    ...shadows.lg,
-  },
-  heroBadge: {
-    width: 56,
-    height: 56,
-    borderRadius: 28,
-    backgroundColor: colors.primaryLight,
-    alignItems: 'center',
-    justifyContent: 'center',
-    alignSelf: 'center',
-    marginBottom: spacing.md,
-  },
-  title: {
-    fontSize: 20,
-    fontWeight: '800',
-    color: colors.text,
-    textAlign: 'center',
-    marginBottom: spacing.lg,
-  },
-  list: {
-    gap: spacing.sm + 2,
-    marginBottom: spacing.xl,
-  },
-  tipRow: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    gap: spacing.sm + 2,
-    backgroundColor: colors.background,
-    padding: spacing.md,
-    borderRadius: radius.md,
-  },
-  tipIconBox: {
-    width: 28,
-    height: 28,
-    borderRadius: 14,
-    backgroundColor: colors.primaryLight,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginTop: 1,
-  },
-  tip: {
-    flex: 1,
-    fontSize: 14,
-    lineHeight: 20,
-    color: colors.text,
-    fontWeight: '500',
-  },
-});
+const createStyles = (theme: ThemeColors) =>
+  StyleSheet.create({
+    backdrop: {
+      flex: 1,
+      backgroundColor: 'rgba(15, 23, 42, 0.6)',
+      justifyContent: 'center',
+      padding: spacing.lg,
+    },
+    card: {
+      backgroundColor: theme.surface,
+      borderRadius: radius.xl,
+      padding: spacing.xl,
+      borderWidth: 1,
+      borderColor: theme.border,
+      ...shadows.lg,
+    },
+    heroBadge: {
+      width: 56,
+      height: 56,
+      borderRadius: 28,
+      backgroundColor: theme.primaryLight,
+      alignItems: 'center',
+      justifyContent: 'center',
+      alignSelf: 'center',
+      marginBottom: spacing.md,
+    },
+    title: {
+      fontSize: 20,
+      fontWeight: '800',
+      color: theme.text,
+      textAlign: 'center',
+      marginBottom: spacing.lg,
+    },
+    list: {
+      gap: spacing.sm + 2,
+      marginBottom: spacing.xl,
+    },
+    tipRow: {
+      flexDirection: 'row',
+      alignItems: 'flex-start',
+      gap: spacing.sm + 2,
+      backgroundColor: theme.background,
+      padding: spacing.md,
+      borderRadius: radius.md,
+    },
+    tipIconBox: {
+      width: 28,
+      height: 28,
+      borderRadius: 14,
+      backgroundColor: theme.primaryLight,
+      alignItems: 'center',
+      justifyContent: 'center',
+      marginTop: 1,
+    },
+    tip: {
+      flex: 1,
+      fontSize: 14,
+      lineHeight: 20,
+      color: theme.text,
+      fontWeight: '500',
+    },
+  });

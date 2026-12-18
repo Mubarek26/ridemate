@@ -1,11 +1,44 @@
-import { Platform, TextStyle, ViewStyle } from 'react-native';
+import { useMemo } from 'react';
+import { Platform, StyleSheet, TextStyle, useColorScheme, ViewStyle } from 'react-native';
+import { useThemeStore } from '../store/themeStore';
 
-export const colors = {
+export interface ThemeColors {
+  primary: string;
+  primaryDark: string;
+  primaryVibrant: string;
+  primaryLight: string;
+  primarySoft: string;
+  primaryBorder: string;
+  accent: string;
+  accentDark: string;
+  accentLight: string;
+  background: string;
+  surface: string;
+  surfaceMuted: string;
+  text: string;
+  textSecondary: string;
+  textMuted: string;
+  border: string;
+  borderStrong: string;
+  danger: string;
+  dangerLight: string;
+  success: string;
+  successLight: string;
+  warning: string;
+  warningLight: string;
+  white: string;
+  heroBg: string;
+  heroGlow: string;
+  isDark: boolean;
+}
+
+export const lightColors: ThemeColors = {
   primary: '#0D6E52',
   primaryDark: '#064E3B',
   primaryVibrant: '#10B981',
   primaryLight: '#E8F5F0',
   primarySoft: '#F2FAF7',
+  primaryBorder: '#CBE7DC',
   accent: '#F59E0B',
   accentDark: '#B45309',
   accentLight: '#FEF3C7',
@@ -24,7 +57,43 @@ export const colors = {
   warning: '#B45309',
   warningLight: '#FEF3C7',
   white: '#FFFFFF',
+  heroBg: '#064E3B',
+  heroGlow: '#0D6E52',
+  isDark: false,
 };
+
+export const darkColors: ThemeColors = {
+  primary: '#10B981',
+  primaryDark: '#6EE7B7',
+  primaryVibrant: '#34D399',
+  primaryLight: '#133329',
+  primarySoft: '#0F251E',
+  primaryBorder: '#1E4D3E',
+  accent: '#FBBF24',
+  accentDark: '#FDE68A',
+  accentLight: '#3B2B0B',
+  background: '#0A100E',
+  surface: '#121C19',
+  surfaceMuted: '#1A2723',
+  text: '#F1F5F9',
+  textSecondary: '#CBD5E1',
+  textMuted: '#94A3B8',
+  border: '#243530',
+  borderStrong: '#334B44',
+  danger: '#F87171',
+  dangerLight: '#3B181A',
+  success: '#4ADE80',
+  successLight: '#123322',
+  warning: '#FBBF24',
+  warningLight: '#3B2B0B',
+  white: '#FFFFFF',
+  heroBg: '#091A15',
+  heroGlow: '#0D6E52',
+  isDark: true,
+};
+
+// Keep legacy static export for places that don't subscribe to dynamic theme
+export const colors = lightColors;
 
 export const spacing = {
   xs: 4,
@@ -81,3 +150,23 @@ export const shadows: Record<'sm' | 'md' | 'lg' | 'primary', ViewStyle> = {
 
 export const webNoOutlineStyle: TextStyle | undefined =
   Platform.OS === 'web' ? ({ outlineStyle: 'none' } as unknown as TextStyle) : undefined;
+
+export function useTheme(): { colors: ThemeColors; isDark: boolean } {
+  const mode = useThemeStore((s) => s.mode);
+  const systemScheme = useColorScheme();
+  const isDark = mode === 'dark' || (mode === 'system' && systemScheme === 'dark');
+  return useMemo(
+    () => ({
+      colors: isDark ? darkColors : lightColors,
+      isDark,
+    }),
+    [isDark],
+  );
+}
+
+export function useThemedStyles<T extends StyleSheet.NamedStyles<T>>(
+  factory: (theme: ThemeColors) => T,
+): T {
+  const { colors: themeColors } = useTheme();
+  return useMemo(() => StyleSheet.create(factory(themeColors)), [factory, themeColors]);
+}

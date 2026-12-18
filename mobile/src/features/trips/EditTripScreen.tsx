@@ -19,7 +19,7 @@ import { Input } from '../../components/Input';
 import { PlatformDateTimePicker } from '../../components/PlatformDateTimePicker';
 import { RootStackParamList } from '../../navigation/types';
 import { useAuthStore } from '../../store/authStore';
-import { colors, radius, shadows, spacing, touchTarget } from '../../theme';
+import { ThemeColors, radius, shadows, spacing, touchTarget, useTheme, useThemedStyles } from '../../theme';
 import { formatDateTime } from '../../utils/format';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'EditTrip'>;
@@ -27,6 +27,8 @@ type Props = NativeStackScreenProps<RootStackParamList, 'EditTrip'>;
 export function EditTripScreen({ route, navigation }: Props) {
   const { tripId } = route.params;
   const { t, i18n } = useTranslation();
+  const { colors } = useTheme();
+  const styles = useThemedStyles(createStyles);
   const user = useAuthStore((s) => s.user);
   const tripQuery = useTripDetailsQuery(tripId);
   const actions = useTripActionMutation(tripId);
@@ -197,7 +199,7 @@ export function EditTripScreen({ route, navigation }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (colors: ThemeColors) => StyleSheet.create({
   safe: {
     flex: 1,
     backgroundColor: colors.background,
@@ -219,7 +221,7 @@ const styles = StyleSheet.create({
     padding: spacing.md,
     borderRadius: radius.md,
     borderWidth: 1,
-    borderColor: '#CBE7DC',
+    borderColor: colors.primaryBorder,
   },
   routeText: {
     flex: 1,

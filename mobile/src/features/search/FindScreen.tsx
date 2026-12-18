@@ -5,7 +5,6 @@ import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import React, { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
-  ActivityIndicator,
   FlatList,
   ScrollView,
   StyleSheet,
@@ -25,11 +24,20 @@ import { Button } from '../../components/Button';
 import { OfflineBanner } from '../../components/OfflineBanner';
 import { OsmMapView } from '../../components/OsmMapView';
 import { PlatformDateTimePicker } from '../../components/PlatformDateTimePicker';
+import { SkeletonCardList } from '../../components/SkeletonCard';
 import { TripCard } from '../../components/TripCard';
 import { MainTabParamList, RootStackParamList } from '../../navigation/types';
 import { useAuthStore } from '../../store/authStore';
 import { useLocationDraftStore } from '../../store/locationDraftStore';
-import { colors, radius, shadows, spacing, touchTarget } from '../../theme';
+import {
+  radius,
+  shadows,
+  spacing,
+  ThemeColors,
+  touchTarget,
+  useTheme,
+  useThemedStyles,
+} from '../../theme';
 import { formatDateTime } from '../../utils/format';
 
 type Props = CompositeScreenProps<
@@ -39,6 +47,9 @@ type Props = CompositeScreenProps<
 
 export function FindScreen({ navigation, route }: Props) {
   const { t, i18n } = useTranslation();
+  const { colors } = useTheme();
+  const styles = useThemedStyles(createStyles);
+
   const user = useAuthStore((s) => s.user);
   const searchPickup = useLocationDraftStore((s) => s.searchPickup);
   const searchDest = useLocationDraftStore((s) => s.searchDest);
@@ -303,8 +314,8 @@ export function FindScreen({ navigation, route }: Props) {
           </View>
         </View>
       ) : query.isLoading ? (
-        <View style={styles.centerBox}>
-          <ActivityIndicator size="large" color={colors.primary} />
+        <View style={styles.listContent}>
+          <SkeletonCardList count={3} />
         </View>
       ) : query.isError && results.length === 0 ? (
         <View style={styles.centerBox}>
@@ -400,241 +411,242 @@ export function FindScreen({ navigation, route }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
-  safe: {
-    flex: 1,
-    backgroundColor: colors.surface,
-  },
-  header: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.md,
-    backgroundColor: colors.surface,
-  },
-  title: {
-    fontSize: 23,
-    fontWeight: '800',
-    color: colors.text,
-    letterSpacing: -0.3,
-  },
-  toggleRow: {
-    flexDirection: 'row',
-    backgroundColor: colors.surfaceMuted,
-    borderRadius: radius.full,
-    padding: 3,
-  },
-  toggleBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 5,
-    minHeight: 34,
-    paddingHorizontal: spacing.md,
-    justifyContent: 'center',
-    borderRadius: radius.full,
-  },
-  toggleBtnActive: {
-    backgroundColor: colors.surface,
-    ...shadows.sm,
-  },
-  toggleText: {
-    fontSize: 12,
-    fontWeight: '600',
-    color: colors.textSecondary,
-  },
-  toggleTextActive: {
-    color: colors.primaryDark,
-    fontWeight: '700',
-  },
-  filtersBox: {
-    backgroundColor: colors.surface,
-    paddingHorizontal: spacing.lg,
-    paddingBottom: spacing.md,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.border,
-  },
-  routeCard: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginBottom: spacing.sm,
-  },
-  routeRail: {
-    width: 18,
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    height: 66,
-    marginRight: spacing.sm,
-  },
-  pickupOuter: {
-    width: 13,
-    height: 13,
-    borderRadius: 7,
-    backgroundColor: colors.primaryLight,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  pickupInner: {
-    width: 7,
-    height: 7,
-    borderRadius: 4,
-    backgroundColor: colors.primary,
-  },
-  railLine: {
-    width: 2,
-    flex: 1,
-    backgroundColor: colors.borderStrong,
-    marginVertical: 2,
-  },
-  routeInputs: {
-    flex: 1,
-    gap: spacing.xs + 2,
-  },
-  locBtn: {
-    minHeight: touchTarget.minHeight,
-    backgroundColor: colors.background,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: radius.md,
-    paddingHorizontal: spacing.md,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: spacing.sm,
-  },
-  locBtnText: {
-    flex: 1,
-    fontSize: 14,
-    fontWeight: '700',
-    color: colors.text,
-  },
-  locPlaceholder: {
-    flex: 1,
-    fontSize: 14,
-    color: colors.textMuted,
-  },
-  swapBtn: {
-    minWidth: touchTarget.minWidth,
-    minHeight: touchTarget.minHeight,
-    marginLeft: spacing.xs,
-    borderRadius: radius.full,
-    backgroundColor: colors.primaryLight,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  filterChips: {
-    flexDirection: 'row',
-    gap: spacing.sm,
-    alignItems: 'center',
-  },
-  chip: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 5,
-    minHeight: 38,
-    backgroundColor: colors.background,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: radius.full,
-    paddingHorizontal: spacing.md,
-  },
-  switchChip: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.xs,
-    backgroundColor: colors.background,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: radius.full,
-    paddingHorizontal: spacing.md,
-  },
-  chipText: {
-    fontSize: 12,
-    fontWeight: '700',
-    color: colors.text,
-  },
-  resultsHeader: {
-    fontSize: 12,
-    fontWeight: '800',
-    color: colors.textSecondary,
-    textTransform: 'uppercase',
-    letterSpacing: 0.4,
-    marginBottom: spacing.sm,
-  },
-  listContent: {
-    padding: spacing.lg,
-    backgroundColor: colors.background,
-    flexGrow: 1,
-  },
-  centerBox: {
-    flex: 1,
-    padding: spacing.xl,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: colors.background,
-  },
-  emptyCard: {
-    width: '100%',
-    backgroundColor: colors.surface,
-    borderRadius: radius.xl,
-    padding: spacing.xl,
-    borderWidth: 1,
-    borderColor: colors.border,
-    alignItems: 'center',
-    ...shadows.sm,
-  },
-  emptyIconCircle: {
-    width: 58,
-    height: 58,
-    borderRadius: 29,
-    backgroundColor: colors.primaryLight,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: spacing.md,
-  },
-  emptyErrorCircle: {
-    backgroundColor: colors.dangerLight,
-  },
-  emptyTitle: {
-    fontSize: 18,
-    fontWeight: '800',
-    color: colors.text,
-    marginBottom: spacing.xs,
-  },
-  centerText: {
-    fontSize: 14,
-    color: colors.textSecondary,
-    textAlign: 'center',
-    lineHeight: 20,
-  },
-  postBtn: {
-    marginTop: spacing.lg,
-    minWidth: 200,
-  },
-  watchEmptyBtn: {
-    marginTop: spacing.sm,
-    minWidth: 220,
-  },
-  alertSavedText: {
-    marginTop: spacing.sm,
-    fontSize: 12,
-    fontWeight: '600',
-    color: colors.primaryDark,
-    textAlign: 'center',
-  },
-  alertErrorText: {
-    marginTop: spacing.sm,
-    fontSize: 12,
-    fontWeight: '600',
-    color: colors.danger,
-    textAlign: 'center',
-  },
-  watchChipActive: {
-    backgroundColor: colors.primaryLight,
-    borderColor: colors.primary,
-  },
-  watchChipTextActive: {
-    color: colors.primaryDark,
-    fontWeight: '700',
-  },
-});
+const createStyles = (theme: ThemeColors) =>
+  StyleSheet.create({
+    safe: {
+      flex: 1,
+      backgroundColor: theme.surface,
+    },
+    header: {
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      alignItems: 'center',
+      paddingHorizontal: spacing.lg,
+      paddingVertical: spacing.md,
+      backgroundColor: theme.surface,
+    },
+    title: {
+      fontSize: 23,
+      fontWeight: '800',
+      color: theme.text,
+      letterSpacing: -0.3,
+    },
+    toggleRow: {
+      flexDirection: 'row',
+      backgroundColor: theme.surfaceMuted,
+      borderRadius: radius.full,
+      padding: 3,
+    },
+    toggleBtn: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 5,
+      minHeight: 34,
+      paddingHorizontal: spacing.md,
+      justifyContent: 'center',
+      borderRadius: radius.full,
+    },
+    toggleBtnActive: {
+      backgroundColor: theme.surface,
+      ...shadows.sm,
+    },
+    toggleText: {
+      fontSize: 12,
+      fontWeight: '600',
+      color: theme.textSecondary,
+    },
+    toggleTextActive: {
+      color: theme.primaryDark,
+      fontWeight: '700',
+    },
+    filtersBox: {
+      backgroundColor: theme.surface,
+      paddingHorizontal: spacing.lg,
+      paddingBottom: spacing.md,
+      borderBottomWidth: 1,
+      borderBottomColor: theme.border,
+    },
+    routeCard: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      marginBottom: spacing.sm,
+    },
+    routeRail: {
+      width: 18,
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      height: 66,
+      marginRight: spacing.sm,
+    },
+    pickupOuter: {
+      width: 13,
+      height: 13,
+      borderRadius: 7,
+      backgroundColor: theme.primaryLight,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    pickupInner: {
+      width: 7,
+      height: 7,
+      borderRadius: 4,
+      backgroundColor: theme.primary,
+    },
+    railLine: {
+      width: 2,
+      flex: 1,
+      backgroundColor: theme.borderStrong,
+      marginVertical: 2,
+    },
+    routeInputs: {
+      flex: 1,
+      gap: spacing.xs + 2,
+    },
+    locBtn: {
+      minHeight: touchTarget.minHeight,
+      backgroundColor: theme.background,
+      borderWidth: 1,
+      borderColor: theme.border,
+      borderRadius: radius.md,
+      paddingHorizontal: spacing.md,
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      gap: spacing.sm,
+    },
+    locBtnText: {
+      flex: 1,
+      fontSize: 14,
+      fontWeight: '700',
+      color: theme.text,
+    },
+    locPlaceholder: {
+      flex: 1,
+      fontSize: 14,
+      color: theme.textMuted,
+    },
+    swapBtn: {
+      minWidth: touchTarget.minWidth,
+      minHeight: touchTarget.minHeight,
+      marginLeft: spacing.xs,
+      borderRadius: radius.full,
+      backgroundColor: theme.primaryLight,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    filterChips: {
+      flexDirection: 'row',
+      gap: spacing.sm,
+      alignItems: 'center',
+    },
+    chip: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 5,
+      minHeight: 38,
+      backgroundColor: theme.background,
+      borderWidth: 1,
+      borderColor: theme.border,
+      borderRadius: radius.full,
+      paddingHorizontal: spacing.md,
+    },
+    switchChip: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: spacing.xs,
+      backgroundColor: theme.background,
+      borderWidth: 1,
+      borderColor: theme.border,
+      borderRadius: radius.full,
+      paddingHorizontal: spacing.md,
+    },
+    chipText: {
+      fontSize: 12,
+      fontWeight: '700',
+      color: theme.text,
+    },
+    resultsHeader: {
+      fontSize: 12,
+      fontWeight: '800',
+      color: theme.textSecondary,
+      textTransform: 'uppercase',
+      letterSpacing: 0.4,
+      marginBottom: spacing.sm,
+    },
+    listContent: {
+      padding: spacing.lg,
+      backgroundColor: theme.background,
+      flexGrow: 1,
+    },
+    centerBox: {
+      flex: 1,
+      padding: spacing.xl,
+      alignItems: 'center',
+      justifyContent: 'center',
+      backgroundColor: theme.background,
+    },
+    emptyCard: {
+      width: '100%',
+      backgroundColor: theme.surface,
+      borderRadius: radius.xl,
+      padding: spacing.xl,
+      borderWidth: 1,
+      borderColor: theme.border,
+      alignItems: 'center',
+      ...shadows.sm,
+    },
+    emptyIconCircle: {
+      width: 58,
+      height: 58,
+      borderRadius: 29,
+      backgroundColor: theme.primaryLight,
+      alignItems: 'center',
+      justifyContent: 'center',
+      marginBottom: spacing.md,
+    },
+    emptyErrorCircle: {
+      backgroundColor: theme.dangerLight,
+    },
+    emptyTitle: {
+      fontSize: 18,
+      fontWeight: '800',
+      color: theme.text,
+      marginBottom: spacing.xs,
+    },
+    centerText: {
+      fontSize: 14,
+      color: theme.textSecondary,
+      textAlign: 'center',
+      lineHeight: 20,
+    },
+    postBtn: {
+      marginTop: spacing.lg,
+      minWidth: 200,
+    },
+    watchEmptyBtn: {
+      marginTop: spacing.sm,
+      minWidth: 220,
+    },
+    alertSavedText: {
+      marginTop: spacing.sm,
+      fontSize: 12,
+      fontWeight: '600',
+      color: theme.primaryDark,
+      textAlign: 'center',
+    },
+    alertErrorText: {
+      marginTop: spacing.sm,
+      fontSize: 12,
+      fontWeight: '600',
+      color: theme.danger,
+      textAlign: 'center',
+    },
+    watchChipActive: {
+      backgroundColor: theme.primaryLight,
+      borderColor: theme.primary,
+    },
+    watchChipTextActive: {
+      color: theme.primaryDark,
+      fontWeight: '700',
+    },
+  });

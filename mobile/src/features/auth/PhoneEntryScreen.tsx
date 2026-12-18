@@ -13,7 +13,7 @@ import { Button } from '../../components/Button';
 import { Input } from '../../components/Input';
 import { AuthStackParamList } from '../../navigation/types';
 import { useAuthStore } from '../../store/authStore';
-import { colors, radius, shadows, spacing } from '../../theme';
+import { ThemeColors, radius, shadows, spacing, useTheme, useThemedStyles } from '../../theme';
 import { normalizeEthiopianPhoneInput } from '../../utils/format';
 
 type Props = NativeStackScreenProps<AuthStackParamList, 'PhoneEntry'>;
@@ -26,6 +26,8 @@ type FormValues = z.infer<typeof schema>;
 
 export function PhoneEntryScreen({ navigation }: Props) {
   const { t } = useTranslation();
+  const { colors } = useTheme();
+  const styles = useThemedStyles(createStyles);
   const requireOtp = process.env.EXPO_PUBLIC_REQUIRE_OTP === 'true';
   const requestOtp = useRequestOtpMutation();
   const phoneLogin = usePhoneLoginMutation();
@@ -108,7 +110,7 @@ export function PhoneEntryScreen({ navigation }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (colors: ThemeColors) => StyleSheet.create({
   safe: {
     flex: 1,
     backgroundColor: colors.background,

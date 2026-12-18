@@ -1,7 +1,8 @@
 import { Ionicons } from '@expo/vector-icons';
 import React from 'react';
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
-import { colors, spacing, touchTarget } from '../theme';
+import { spacing, ThemeColors, touchTarget, useTheme, useThemedStyles } from '../theme';
+import { triggerHaptic } from '../utils/haptics';
 
 interface RatingStarsProps {
   value: number;
@@ -10,6 +11,8 @@ interface RatingStarsProps {
 }
 
 export function RatingStars({ value, onChange, size = 20 }: RatingStarsProps) {
+  const { colors } = useTheme();
+  const styles = useThemedStyles(createStyles);
   const stars = [1, 2, 3, 4, 5];
 
   if (!onChange) {
@@ -28,7 +31,10 @@ export function RatingStars({ value, onChange, size = 20 }: RatingStarsProps) {
         return (
           <TouchableOpacity
             key={star}
-            onPress={() => onChange(star)}
+            onPress={() => {
+              triggerHaptic('light');
+              onChange(star);
+            }}
             style={styles.starButton}
             accessibilityRole="button"
             accessibilityLabel={`${star} stars`}
@@ -45,21 +51,22 @@ export function RatingStars({ value, onChange, size = 20 }: RatingStarsProps) {
   );
 }
 
-const styles = StyleSheet.create({
-  row: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  starButton: {
-    minWidth: touchTarget.minWidth,
-    minHeight: touchTarget.minHeight,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  valueText: {
-    marginLeft: spacing.xs,
-    fontSize: 14,
-    fontWeight: '700',
-    color: colors.text,
-  },
-});
+const createStyles = (theme: ThemeColors) =>
+  StyleSheet.create({
+    row: {
+      flexDirection: 'row',
+      alignItems: 'center',
+    },
+    starButton: {
+      minWidth: touchTarget.minWidth,
+      minHeight: touchTarget.minHeight,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    valueText: {
+      marginLeft: spacing.xs,
+      fontSize: 14,
+      fontWeight: '700',
+      color: theme.text,
+    },
+  });

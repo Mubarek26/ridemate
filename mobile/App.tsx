@@ -1,12 +1,14 @@
 import NetInfo from '@react-native-community/netinfo';
 import {
   createNavigationContainerRef,
+  DarkTheme,
+  DefaultTheme,
   NavigationContainer,
 } from '@react-navigation/native';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import * as Notifications from 'expo-notifications';
 import { StatusBar } from 'expo-status-bar';
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Platform, StyleSheet, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { io } from 'socket.io-client';
@@ -16,9 +18,18 @@ import './src/i18n';
 import { RootNavigator } from './src/navigation/RootNavigator';
 import { RootStackParamList } from './src/navigation/types';
 import { useAuthStore } from './src/store/authStore';
-import { colors } from './src/theme';
+import {
+  shouldShowNotificationCategory,
+  usePreferencesStore,
+} from './src/store/preferencesStore';
+import { useThemeStore } from './src/store/themeStore';
+import { useTheme } from './src/theme';
 import { NotificationItem } from './src/types/api';
 import { registerForPushNotificationsAsync } from './src/utils/notifications';
+import {
+  flushAllQueuedMessages,
+  refreshPendingOutboxCount,
+} from './src/utils/offlineCache';
 import { initSentry } from './src/utils/sentry';
 
 initSentry();
@@ -41,10 +52,16 @@ export default function App() {
   const hydrate = useAuthStore((s) => s.hydrate);
   const setOffline = useAuthStore((s) => s.setOffline);
 
+  const themeHydrated = useThemeStore((s) => s.hydrated);
+  const hydrateTheme = useThemeStore((s) => s.hydrate);
+  const hydratePreferences = usePreferencesStore((s) => s.hydrate);
+  const { colors, isDark } = useTheme();
+
   const [toastNotification, setToastNotification] = useState<NotificationItem | null>(null);
   const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const pendingNotificationsNavRef = useRef(false);
   const handledResponseIdsRef = useRef<Set<string>>(new Set());
+  const wasOfflineRef = useRef(false);
 
   const canOpenNotificationsScreen = Boolean(hydrated && accessToken && user?.fullName);
 
@@ -58,18 +75,38 @@ export default function App() {
     pendingNotificationsNavRef.current = true;
   }, [canOpenNotificationsScreen]);
 
+  const syncOutboxAndRefresh = useCallback(async () => {
+    if (!useAuthStore.getState().accessToken) {
+      return;
+    }
+    const flushedTrips = await flushAllQueuedMessages();
+    for (const tid of flushedTrips) {
+      void queryClient.invalidateQueries({ queryKey: ['trip', tid, 'messages'] });
+    }
+  }, []);
+
   useEffect(() => {
     void hydrate();
+    void hydrateTheme();
+    void hydratePreferences();
+    void refreshPendingOutboxCount();
+
     const unsubscribe = NetInfo.addEventListener((state) => {
-      setOffline(state.isConnected === false);
+      const offline = state.isConnected === false;
+      setOffline(offline);
+      if (!offline && wasOfflineRef.current) {
+        void syncOutboxAndRefresh();
+      }
+      wasOfflineRef.current = offline;
     });
     return () => unsubscribe();
-  }, [hydrate, setOffline]);
+  }, [hydrate, hydrateTheme, hydratePreferences, setOffline, syncOutboxAndRefresh]);
 
   useEffect(() => {
     if (!accessToken) {
       return;
     }
+    void syncOutboxAndRefresh();
     void (async () => {
       const pushToken = await registerForPushNotificationsAsync();
       if (pushToken) {
@@ -80,7 +117,7 @@ export default function App() {
         }
       }
     })();
-  }, [accessToken]);
+  }, [accessToken, syncOutboxAndRefresh]);
 
   // Global real-time WebSocket subscription for notifications & live badge/trip updates
   useEffect(() => {
@@ -99,6 +136,11 @@ export default function App() {
       void queryClient.invalidateQueries({ queryKey: ['trips'] });
       if (item.payload?.tripId) {
         void queryClient.invalidateQueries({ queryKey: ['trip', item.payload.tripId] });
+      }
+
+      const prefs = usePreferencesStore.getState();
+      if (!shouldShowNotificationCategory(item.type, prefs)) {
+        return;
       }
 
       setToastNotification(item);
@@ -181,9 +223,25 @@ export default function App() {
     openNotificationsScreen();
   };
 
-  if (!hydrated) {
+  const navTheme = useMemo(() => {
+    const base = isDark ? DarkTheme : DefaultTheme;
+    return {
+      ...base,
+      colors: {
+        ...base.colors,
+        primary: colors.primary,
+        background: colors.background,
+        card: colors.surface,
+        text: colors.text,
+        border: colors.border,
+        notification: colors.accent,
+      },
+    };
+  }, [colors, isDark]);
+
+  if (!hydrated || !themeHydrated) {
     return (
-      <View style={styles.loader}>
+      <View style={[styles.loader, { backgroundColor: colors.background }]}>
         <ActivityIndicator size="large" color={colors.primary} />
       </View>
     );
@@ -194,6 +252,7 @@ export default function App() {
       <QueryClientProvider client={queryClient}>
         <NavigationContainer
           ref={navigationRef}
+          theme={navTheme}
           onReady={() => {
             if (pendingNotificationsNavRef.current && canOpenNotificationsScreen) {
               pendingNotificationsNavRef.current = false;
@@ -201,7 +260,7 @@ export default function App() {
             }
           }}
         >
-          <StatusBar style="dark" />
+          <StatusBar style={isDark ? 'light' : 'dark'} />
           <RootNavigator />
           <NotificationToast
             notification={toastNotification}
@@ -219,6 +278,5 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: colors.background,
   },
 });

@@ -18,7 +18,7 @@ import { Button } from '../../components/Button';
 import { Input } from '../../components/Input';
 import { RootStackParamList } from '../../navigation/types';
 import { useAuthStore } from '../../store/authStore';
-import { colors, radius, shadows, spacing } from '../../theme';
+import { radius, shadows, spacing, ThemeColors, useTheme, useThemedStyles } from '../../theme';
 import { calculateLocalSharePreview, formatEtb } from '../../utils/format';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'FareSplit'>;
@@ -26,6 +26,8 @@ type Props = NativeStackScreenProps<RootStackParamList, 'FareSplit'>;
 export function FareSplitScreen({ route, navigation }: Props) {
   const { tripId } = route.params;
   const { t } = useTranslation();
+  const { colors } = useTheme();
+  const styles = useThemedStyles(createStyles);
   const me = useAuthStore((s) => s.user);
   const tripQuery = useTripDetailsQuery(tripId);
   const actions = useTripActionMutation(tripId);
@@ -420,230 +422,231 @@ export function FareSplitScreen({ route, navigation }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
-  safe: {
-    flex: 1,
-    backgroundColor: colors.background,
-  },
-  center: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  container: {
-    padding: spacing.lg,
-    gap: spacing.md,
-  },
-  stepperRow: {
-    flexDirection: 'row',
-    gap: spacing.xs,
-  },
-  stepPill: {
-    flex: 1,
-    minHeight: 38,
-    borderRadius: radius.full,
-    backgroundColor: colors.surfaceMuted,
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingHorizontal: 4,
-  },
-  stepPillDone: {
-    backgroundColor: colors.primary,
-    ...shadows.sm,
-  },
-  stepText: {
-    fontSize: 11,
-    fontWeight: '600',
-    color: colors.textSecondary,
-  },
-  stepTextDone: {
-    color: colors.white,
-    fontWeight: '800',
-  },
-  card: {
-    backgroundColor: colors.surface,
-    borderRadius: radius.lg,
-    padding: spacing.lg,
-    borderWidth: 1,
-    borderColor: colors.border,
-    ...shadows.sm,
-  },
-  colGap: {
-    gap: spacing.sm,
-  },
-  bookerRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.sm,
-  },
-  bookerIconCircle: {
-    width: 30,
-    height: 30,
-    borderRadius: 15,
-    backgroundColor: colors.primaryLight,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  bookerText: {
-    flex: 1,
-    fontSize: 15,
-    fontWeight: '700',
-    color: colors.primaryDark,
-  },
-  muted: {
-    fontSize: 14,
-    color: colors.textSecondary,
-  },
-  previewBox: {
-    backgroundColor: colors.primaryLight,
-    borderRadius: radius.md,
-    padding: spacing.md,
-    marginBottom: spacing.md,
-  },
-  previewHeading: {
-    fontSize: 12,
-    fontWeight: '700',
-    color: colors.primaryDark,
-    marginBottom: spacing.xs,
-  },
-  previewCols: {
-    flexDirection: 'row',
-    gap: spacing.md,
-  },
-  previewMetric: {
-    flex: 1,
-  },
-  previewVal: {
-    fontSize: 18,
-    fontWeight: '800',
-    color: colors.primaryDark,
-  },
-  previewLbl: {
-    fontSize: 12,
-    color: colors.textSecondary,
-  },
-  sectionTitle: {
-    fontSize: 16,
-    fontWeight: '800',
-    color: colors.text,
-    marginBottom: spacing.md,
-  },
-  summaryRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    marginBottom: spacing.xs,
-  },
-  summaryLabel: {
-    fontSize: 14,
-    color: colors.textSecondary,
-  },
-  summaryValue: {
-    fontSize: 15,
-    fontWeight: '700',
-    color: colors.text,
-  },
-  ruleHint: {
-    fontSize: 12,
-    color: colors.textMuted,
-    marginVertical: spacing.sm,
-  },
-  shareRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    paddingVertical: spacing.sm,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.surfaceMuted,
-  },
-  shareLeft: {
-    flex: 1,
-  },
-  memberName: {
-    fontSize: 14,
-    fontWeight: '700',
-    color: colors.text,
-  },
-  confirmMeta: {
-    fontSize: 12,
-    color: colors.textSecondary,
-  },
-  metaConfirmed: {
-    color: colors.success,
-    fontWeight: '700',
-  },
-  shareAmount: {
-    fontSize: 15,
-    fontWeight: '800',
-    color: colors.primaryDark,
-  },
-  confirmedBanner: {
-    flexDirection: 'row',
-    gap: 6,
-    marginTop: spacing.md,
-    backgroundColor: colors.successLight,
-    padding: spacing.md,
-    borderRadius: radius.md,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  confirmedText: {
-    color: colors.success,
-    fontWeight: '700',
-  },
-  topMargin: {
-    marginTop: spacing.md,
-  },
-  payRow: {
-    paddingVertical: spacing.sm,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.surfaceMuted,
-    gap: spacing.sm,
-  },
-  payActions: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: spacing.xs,
-  },
-  smallBtn: {
-    flexGrow: 1,
-  },
-  fieldLabel: {
-    fontSize: 13,
-    fontWeight: '700',
-    color: colors.textSecondary,
-    marginBottom: spacing.xs,
-  },
-  appChipsRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: spacing.xs,
-    marginBottom: spacing.md,
-  },
-  appChip: {
-    minHeight: 38,
-    paddingHorizontal: spacing.md,
-    borderRadius: radius.full,
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.background,
-    justifyContent: 'center',
-  },
-  appChipActive: {
-    backgroundColor: colors.primaryLight,
-    borderColor: colors.primary,
-  },
-  appChipText: {
-    fontSize: 13,
-    fontWeight: '600',
-    color: colors.text,
-  },
-  appChipTextActive: {
-    color: colors.primaryDark,
-    fontWeight: '700',
-  },
-  errorText: {
-    color: colors.danger,
-    textAlign: 'center',
-    fontSize: 14,
-  },
-});
+const createStyles = (theme: ThemeColors) =>
+  StyleSheet.create({
+    safe: {
+      flex: 1,
+      backgroundColor: theme.background,
+    },
+    center: {
+      flex: 1,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    container: {
+      padding: spacing.lg,
+      gap: spacing.md,
+    },
+    stepperRow: {
+      flexDirection: 'row',
+      gap: spacing.xs,
+    },
+    stepPill: {
+      flex: 1,
+      minHeight: 38,
+      borderRadius: radius.full,
+      backgroundColor: theme.surfaceMuted,
+      alignItems: 'center',
+      justifyContent: 'center',
+      paddingHorizontal: 4,
+    },
+    stepPillDone: {
+      backgroundColor: theme.primary,
+      ...shadows.sm,
+    },
+    stepText: {
+      fontSize: 11,
+      fontWeight: '600',
+      color: theme.textSecondary,
+    },
+    stepTextDone: {
+      color: theme.white,
+      fontWeight: '800',
+    },
+    card: {
+      backgroundColor: theme.surface,
+      borderRadius: radius.lg,
+      padding: spacing.lg,
+      borderWidth: 1,
+      borderColor: theme.border,
+      ...shadows.sm,
+    },
+    colGap: {
+      gap: spacing.sm,
+    },
+    bookerRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: spacing.sm,
+    },
+    bookerIconCircle: {
+      width: 30,
+      height: 30,
+      borderRadius: 15,
+      backgroundColor: theme.primaryLight,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    bookerText: {
+      flex: 1,
+      fontSize: 15,
+      fontWeight: '700',
+      color: theme.primaryDark,
+    },
+    muted: {
+      fontSize: 14,
+      color: theme.textSecondary,
+    },
+    previewBox: {
+      backgroundColor: theme.primaryLight,
+      borderRadius: radius.md,
+      padding: spacing.md,
+      marginBottom: spacing.md,
+    },
+    previewHeading: {
+      fontSize: 12,
+      fontWeight: '700',
+      color: theme.primaryDark,
+      marginBottom: spacing.xs,
+    },
+    previewCols: {
+      flexDirection: 'row',
+      gap: spacing.md,
+    },
+    previewMetric: {
+      flex: 1,
+    },
+    previewVal: {
+      fontSize: 18,
+      fontWeight: '800',
+      color: theme.primaryDark,
+    },
+    previewLbl: {
+      fontSize: 12,
+      color: theme.textSecondary,
+    },
+    sectionTitle: {
+      fontSize: 16,
+      fontWeight: '800',
+      color: theme.text,
+      marginBottom: spacing.md,
+    },
+    summaryRow: {
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      marginBottom: spacing.xs,
+    },
+    summaryLabel: {
+      fontSize: 14,
+      color: theme.textSecondary,
+    },
+    summaryValue: {
+      fontSize: 15,
+      fontWeight: '700',
+      color: theme.text,
+    },
+    ruleHint: {
+      fontSize: 12,
+      color: theme.textMuted,
+      marginVertical: spacing.sm,
+    },
+    shareRow: {
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      alignItems: 'center',
+      paddingVertical: spacing.sm,
+      borderBottomWidth: 1,
+      borderBottomColor: theme.surfaceMuted,
+    },
+    shareLeft: {
+      flex: 1,
+    },
+    memberName: {
+      fontSize: 14,
+      fontWeight: '700',
+      color: theme.text,
+    },
+    confirmMeta: {
+      fontSize: 12,
+      color: theme.textSecondary,
+    },
+    metaConfirmed: {
+      color: theme.success,
+      fontWeight: '700',
+    },
+    shareAmount: {
+      fontSize: 15,
+      fontWeight: '800',
+      color: theme.primaryDark,
+    },
+    confirmedBanner: {
+      flexDirection: 'row',
+      gap: 6,
+      marginTop: spacing.md,
+      backgroundColor: theme.successLight,
+      padding: spacing.md,
+      borderRadius: radius.md,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    confirmedText: {
+      color: theme.success,
+      fontWeight: '700',
+    },
+    topMargin: {
+      marginTop: spacing.md,
+    },
+    payRow: {
+      paddingVertical: spacing.sm,
+      borderBottomWidth: 1,
+      borderBottomColor: theme.surfaceMuted,
+      gap: spacing.sm,
+    },
+    payActions: {
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      gap: spacing.xs,
+    },
+    smallBtn: {
+      flexGrow: 1,
+    },
+    fieldLabel: {
+      fontSize: 13,
+      fontWeight: '700',
+      color: theme.textSecondary,
+      marginBottom: spacing.xs,
+    },
+    appChipsRow: {
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      gap: spacing.xs,
+      marginBottom: spacing.md,
+    },
+    appChip: {
+      minHeight: 38,
+      paddingHorizontal: spacing.md,
+      borderRadius: radius.full,
+      borderWidth: 1,
+      borderColor: theme.border,
+      backgroundColor: theme.background,
+      justifyContent: 'center',
+    },
+    appChipActive: {
+      backgroundColor: theme.primaryLight,
+      borderColor: theme.primary,
+    },
+    appChipText: {
+      fontSize: 13,
+      fontWeight: '600',
+      color: theme.text,
+    },
+    appChipTextActive: {
+      color: theme.primaryDark,
+      fontWeight: '700',
+    },
+    errorText: {
+      color: theme.danger,
+      textAlign: 'center',
+      fontSize: 14,
+    },
+  });

@@ -20,9 +20,18 @@ import { useMyTripsQuery, useRequestsInboxQuery } from '../../api/hooks';
 import { Avatar } from '../../components/Avatar';
 import { Button } from '../../components/Button';
 import { OfflineBanner } from '../../components/OfflineBanner';
+import { SkeletonCardList } from '../../components/SkeletonCard';
 import { TripCard } from '../../components/TripCard';
 import { MainTabParamList, RootStackParamList } from '../../navigation/types';
-import { colors, radius, shadows, spacing, touchTarget } from '../../theme';
+import {
+  radius,
+  shadows,
+  spacing,
+  ThemeColors,
+  touchTarget,
+  useTheme,
+  useThemedStyles,
+} from '../../theme';
 import { formatDateTime } from '../../utils/format';
 
 type Props = CompositeScreenProps<
@@ -32,6 +41,8 @@ type Props = CompositeScreenProps<
 
 export function MyTripsScreen({ navigation }: Props) {
   const { t, i18n } = useTranslation();
+  const { colors } = useTheme();
+  const styles = useThemedStyles(createStyles);
   const qc = useQueryClient();
   const [tab, setTab] = useState<'upcoming' | 'past' | 'requests'>('upcoming');
   const [decisionError, setDecisionError] = useState<string | null>(null);
@@ -179,7 +190,9 @@ export function MyTripsScreen({ navigation }: Props) {
             </>
           ) : null}
 
-          {requestsQuery.isError &&
+          {requestsQuery.isLoading ? (
+            <SkeletonCardList count={2} />
+          ) : requestsQuery.isError &&
           (requestsQuery.data?.incoming.length ?? 0) === 0 &&
           (requestsQuery.data?.outgoing.length ?? 0) === 0 ? (
             <View style={styles.emptyCard}>
@@ -198,8 +211,7 @@ export function MyTripsScreen({ navigation }: Props) {
               />
             </View>
           ) : (requestsQuery.data?.incoming.length ?? 0) === 0 &&
-          (requestsQuery.data?.outgoing.length ?? 0) === 0 &&
-          !requestsQuery.isLoading ? (
+          (requestsQuery.data?.outgoing.length ?? 0) === 0 ? (
             <View style={styles.emptyCard}>
               <View style={styles.emptyIconCircle}>
                 <Ionicons name="swap-horizontal-outline" size={28} color={colors.primary} />
@@ -222,7 +234,9 @@ export function MyTripsScreen({ navigation }: Props) {
             />
           )}
           ListEmptyComponent={
-            activeQuery.isError ? (
+            activeQuery.isLoading ? (
+              <SkeletonCardList count={3} />
+            ) : activeQuery.isError ? (
               <View style={styles.emptyCard}>
                 <View style={[styles.emptyIconCircle, styles.emptyErrorCircle]}>
                   <Ionicons name="alert-circle-outline" size={28} color={colors.danger} />
@@ -238,7 +252,7 @@ export function MyTripsScreen({ navigation }: Props) {
                   style={styles.retryBtn}
                 />
               </View>
-            ) : !activeQuery.isLoading ? (
+            ) : (
               <View style={styles.emptyCard}>
                 <View style={styles.emptyIconCircle}>
                   <Ionicons
@@ -268,7 +282,7 @@ export function MyTripsScreen({ navigation }: Props) {
                   </View>
                 ) : null}
               </View>
-            ) : null
+            )
           }
         />
       )}
@@ -276,184 +290,185 @@ export function MyTripsScreen({ navigation }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
-  safe: {
-    flex: 1,
-    backgroundColor: colors.surface,
-  },
-  header: {
-    backgroundColor: colors.surface,
-    paddingHorizontal: spacing.lg,
-    paddingTop: spacing.md,
-    paddingBottom: spacing.md,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.border,
-  },
-  title: {
-    fontSize: 23,
-    fontWeight: '800',
-    color: colors.text,
-    letterSpacing: -0.3,
-    marginBottom: spacing.md,
-  },
-  tabRow: {
-    flexDirection: 'row',
-    backgroundColor: colors.surfaceMuted,
-    borderRadius: radius.full,
-    padding: 4,
-  },
-  tabBtn: {
-    flex: 1,
-    flexDirection: 'row',
-    gap: 5,
-    minHeight: touchTarget.minHeight - 4,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderRadius: radius.full,
-    paddingHorizontal: spacing.xs,
-  },
-  tabBtnActive: {
-    backgroundColor: colors.surface,
-    ...shadows.sm,
-  },
-  tabText: {
-    fontSize: 13,
-    fontWeight: '600',
-    color: colors.textSecondary,
-  },
-  tabTextActive: {
-    color: colors.primaryDark,
-    fontWeight: '800',
-  },
-  badgePill: {
-    backgroundColor: colors.accent,
-    paddingHorizontal: 6,
-    paddingVertical: 1,
-    borderRadius: radius.full,
-  },
-  badgePillActive: {
-    backgroundColor: colors.primary,
-  },
-  badgeText: {
-    fontSize: 10,
-    fontWeight: '800',
-    color: colors.white,
-  },
-  badgeTextActive: {
-    color: colors.white,
-  },
-  listContent: {
-    padding: spacing.lg,
-    backgroundColor: colors.background,
-    flexGrow: 1,
-  },
-  sectionTitle: {
-    fontSize: 13,
-    fontWeight: '800',
-    color: colors.textSecondary,
-    textTransform: 'uppercase',
-    letterSpacing: 0.4,
-    marginBottom: spacing.sm,
-  },
-  requestCard: {
-    backgroundColor: colors.surface,
-    borderRadius: radius.lg,
-    padding: spacing.lg,
-    borderWidth: 1,
-    borderColor: colors.border,
-    marginBottom: spacing.md,
-    ...shadows.sm,
-  },
-  requesterRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.md,
-    marginBottom: spacing.md,
-  },
-  requesterInfo: {
-    flex: 1,
-  },
-  requesterName: {
-    fontSize: 16,
-    fontWeight: '700',
-    color: colors.text,
-  },
-  ratingRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-    marginVertical: 3,
-  },
-  requestMeta: {
-    fontSize: 12,
-    color: colors.textSecondary,
-    flex: 1,
-  },
-  routeBadge: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 5,
-    backgroundColor: colors.primarySoft,
-    paddingHorizontal: spacing.sm,
-    paddingVertical: 4,
-    borderRadius: radius.sm,
-    marginTop: 2,
-  },
-  routeMini: {
-    flex: 1,
-    fontSize: 12,
-    color: colors.primaryDark,
-    fontWeight: '700',
-  },
-  decisionRow: {
-    flexDirection: 'row',
-    gap: spacing.sm,
-  },
-  decisionBtn: {
-    flex: 1,
-  },
-  emptyCard: {
-    backgroundColor: colors.surface,
-    borderRadius: radius.xl,
-    padding: spacing.xl,
-    borderWidth: 1,
-    borderColor: colors.border,
-    alignItems: 'center',
-    marginTop: spacing.md,
-    ...shadows.sm,
-  },
-  emptyIconCircle: {
-    width: 58,
-    height: 58,
-    borderRadius: 29,
-    backgroundColor: colors.primaryLight,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: spacing.md,
-  },
-  emptyErrorCircle: {
-    backgroundColor: colors.dangerLight,
-  },
-  emptyText: {
-    textAlign: 'center',
-    color: colors.textSecondary,
-    fontSize: 14,
-    lineHeight: 20,
-  },
-  emptyActions: {
-    flexDirection: 'row',
-    gap: spacing.sm,
-    marginTop: spacing.lg,
-    width: '100%',
-  },
-  retryBtn: {
-    marginTop: spacing.md,
-  },
-  errorText: {
-    color: colors.danger,
-    fontSize: 13,
-    fontWeight: '600',
-    textAlign: 'center',
-    marginBottom: spacing.sm,
-  },
-});
+const createStyles = (theme: ThemeColors) =>
+  StyleSheet.create({
+    safe: {
+      flex: 1,
+      backgroundColor: theme.surface,
+    },
+    header: {
+      backgroundColor: theme.surface,
+      paddingHorizontal: spacing.lg,
+      paddingTop: spacing.md,
+      paddingBottom: spacing.md,
+      borderBottomWidth: 1,
+      borderBottomColor: theme.border,
+    },
+    title: {
+      fontSize: 23,
+      fontWeight: '800',
+      color: theme.text,
+      letterSpacing: -0.3,
+      marginBottom: spacing.md,
+    },
+    tabRow: {
+      flexDirection: 'row',
+      backgroundColor: theme.surfaceMuted,
+      borderRadius: radius.full,
+      padding: 4,
+    },
+    tabBtn: {
+      flex: 1,
+      flexDirection: 'row',
+      gap: 5,
+      minHeight: touchTarget.minHeight - 4,
+      alignItems: 'center',
+      justifyContent: 'center',
+      borderRadius: radius.full,
+      paddingHorizontal: spacing.xs,
+    },
+    tabBtnActive: {
+      backgroundColor: theme.surface,
+      ...shadows.sm,
+    },
+    tabText: {
+      fontSize: 13,
+      fontWeight: '600',
+      color: theme.textSecondary,
+    },
+    tabTextActive: {
+      color: theme.primaryDark,
+      fontWeight: '800',
+    },
+    badgePill: {
+      backgroundColor: theme.accent,
+      paddingHorizontal: 6,
+      paddingVertical: 1,
+      borderRadius: radius.full,
+    },
+    badgePillActive: {
+      backgroundColor: theme.primary,
+    },
+    badgeText: {
+      fontSize: 10,
+      fontWeight: '800',
+      color: theme.white,
+    },
+    badgeTextActive: {
+      color: theme.white,
+    },
+    listContent: {
+      padding: spacing.lg,
+      backgroundColor: theme.background,
+      flexGrow: 1,
+    },
+    sectionTitle: {
+      fontSize: 13,
+      fontWeight: '800',
+      color: theme.textSecondary,
+      textTransform: 'uppercase',
+      letterSpacing: 0.4,
+      marginBottom: spacing.sm,
+    },
+    requestCard: {
+      backgroundColor: theme.surface,
+      borderRadius: radius.lg,
+      padding: spacing.lg,
+      borderWidth: 1,
+      borderColor: theme.border,
+      marginBottom: spacing.md,
+      ...shadows.sm,
+    },
+    requesterRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: spacing.md,
+      marginBottom: spacing.md,
+    },
+    requesterInfo: {
+      flex: 1,
+    },
+    requesterName: {
+      fontSize: 16,
+      fontWeight: '700',
+      color: theme.text,
+    },
+    ratingRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 4,
+      marginVertical: 3,
+    },
+    requestMeta: {
+      fontSize: 12,
+      color: theme.textSecondary,
+      flex: 1,
+    },
+    routeBadge: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 5,
+      backgroundColor: theme.primarySoft,
+      paddingHorizontal: spacing.sm,
+      paddingVertical: 4,
+      borderRadius: radius.sm,
+      marginTop: 2,
+    },
+    routeMini: {
+      flex: 1,
+      fontSize: 12,
+      color: theme.primaryDark,
+      fontWeight: '700',
+    },
+    decisionRow: {
+      flexDirection: 'row',
+      gap: spacing.sm,
+    },
+    decisionBtn: {
+      flex: 1,
+    },
+    emptyCard: {
+      backgroundColor: theme.surface,
+      borderRadius: radius.xl,
+      padding: spacing.xl,
+      borderWidth: 1,
+      borderColor: theme.border,
+      alignItems: 'center',
+      marginTop: spacing.md,
+      ...shadows.sm,
+    },
+    emptyIconCircle: {
+      width: 58,
+      height: 58,
+      borderRadius: 29,
+      backgroundColor: theme.primaryLight,
+      alignItems: 'center',
+      justifyContent: 'center',
+      marginBottom: spacing.md,
+    },
+    emptyErrorCircle: {
+      backgroundColor: theme.dangerLight,
+    },
+    emptyText: {
+      textAlign: 'center',
+      color: theme.textSecondary,
+      fontSize: 14,
+      lineHeight: 20,
+    },
+    emptyActions: {
+      flexDirection: 'row',
+      gap: spacing.sm,
+      marginTop: spacing.lg,
+      width: '100%',
+    },
+    retryBtn: {
+      marginTop: spacing.md,
+    },
+    errorText: {
+      color: theme.danger,
+      fontSize: 13,
+      fontWeight: '600',
+      textAlign: 'center',
+      marginBottom: spacing.sm,
+    },
+  });

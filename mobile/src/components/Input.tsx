@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { StyleSheet, Text, TextInput, TextInputProps, View } from 'react-native';
-import { colors, radius, spacing, touchTarget, webNoOutlineStyle } from '../theme';
+import { radius, spacing, ThemeColors, touchTarget, useTheme, useThemedStyles, webNoOutlineStyle } from '../theme';
 
 interface InputProps extends TextInputProps {
   label?: string;
@@ -8,6 +8,8 @@ interface InputProps extends TextInputProps {
 }
 
 export function Input({ label, error, style, onFocus, onBlur, ...rest }: InputProps) {
+  const { colors } = useTheme();
+  const styles = useThemedStyles(createStyles);
   const [focused, setFocused] = useState(false);
 
   return (
@@ -38,41 +40,42 @@ export function Input({ label, error, style, onFocus, onBlur, ...rest }: InputPr
   );
 }
 
-const styles = StyleSheet.create({
-  container: {
-    marginBottom: spacing.md,
-  },
-  label: {
-    fontSize: 13,
-    fontWeight: '700',
-    color: colors.textSecondary,
-    marginBottom: spacing.xs + 2,
-    letterSpacing: 0.1,
-  },
-  input: {
-    minHeight: touchTarget.minHeight + 4,
-    backgroundColor: colors.background,
-    borderWidth: 1.5,
-    borderColor: colors.border,
-    borderRadius: radius.md,
-    paddingHorizontal: spacing.md + 2,
-    paddingVertical: spacing.sm + 2,
-    fontSize: 15,
-    fontWeight: '500',
-    color: colors.text,
-  },
-  inputFocused: {
-    borderColor: colors.primary,
-    backgroundColor: colors.surface,
-  },
-  inputError: {
-    borderColor: colors.danger,
-    backgroundColor: '#FFF5F5',
-  },
-  error: {
-    marginTop: spacing.xs,
-    fontSize: 12,
-    fontWeight: '600',
-    color: colors.danger,
-  },
-});
+const createStyles = (theme: ThemeColors) =>
+  StyleSheet.create({
+    container: {
+      marginBottom: spacing.md,
+    },
+    label: {
+      fontSize: 13,
+      fontWeight: '700',
+      color: theme.textSecondary,
+      marginBottom: spacing.xs + 2,
+      letterSpacing: 0.1,
+    },
+    input: {
+      minHeight: touchTarget.minHeight + 4,
+      backgroundColor: theme.background,
+      borderWidth: 1.5,
+      borderColor: theme.border,
+      borderRadius: radius.md,
+      paddingHorizontal: spacing.md + 2,
+      paddingVertical: spacing.sm + 2,
+      fontSize: 15,
+      fontWeight: '500',
+      color: theme.text,
+    },
+    inputFocused: {
+      borderColor: theme.primary,
+      backgroundColor: theme.surface,
+    },
+    inputError: {
+      borderColor: theme.danger,
+      backgroundColor: theme.dangerLight,
+    },
+    error: {
+      marginTop: spacing.xs,
+      fontSize: 12,
+      fontWeight: '600',
+      color: theme.danger,
+    },
+  });

@@ -25,7 +25,7 @@ import { Button } from '../../components/Button';
 import { Input } from '../../components/Input';
 import { RootStackParamList } from '../../navigation/types';
 import { useLocationDraftStore } from '../../store/locationDraftStore';
-import { colors, radius, shadows, spacing, touchTarget } from '../../theme';
+import { ThemeColors, radius, shadows, spacing, touchTarget, useTheme, useThemedStyles } from '../../theme';
 import { SavedPlace, SavedPlaceIcon } from '../../types/api';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'SavedPlacesAlerts'>;
@@ -47,6 +47,8 @@ function getSavedPlaceIconName(icon: SavedPlaceIcon | string): keyof typeof Ioni
 
 export function SavedPlacesAlertsScreen({ navigation }: Props) {
   const { t } = useTranslation();
+  const { colors } = useTheme();
+  const styles = useThemedStyles(createStyles);
   const savedPlaceDraft = useLocationDraftStore((s) => s.savedPlace);
   const clearSavedPlaceDraft = useLocationDraftStore((s) => s.clearSavedPlaceDraft);
   const setPickedLocation = useLocationDraftStore((s) => s.setPickedLocation);
@@ -271,7 +273,7 @@ export function SavedPlacesAlertsScreen({ navigation }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (colors: ThemeColors) => StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.background },
   container: { padding: spacing.lg, gap: spacing.lg },
   errorBox: {

@@ -23,7 +23,7 @@ import { TripCard } from '../../components/TripCard';
 import { RootStackParamList } from '../../navigation/types';
 import { useAuthStore } from '../../store/authStore';
 import { useLocationDraftStore } from '../../store/locationDraftStore';
-import { colors, radius, shadows, spacing, touchTarget } from '../../theme';
+import { ThemeColors, radius, shadows, spacing, touchTarget, useTheme, useThemedStyles } from '../../theme';
 import { SearchTripResult } from '../../types/api';
 import { formatDateTime } from '../../utils/format';
 
@@ -31,6 +31,8 @@ type Props = NativeStackScreenProps<RootStackParamList, 'PostTrip'>;
 
 export function PostTripScreen({ navigation }: Props) {
   const { t, i18n } = useTranslation();
+  const { colors } = useTheme();
+  const styles = useThemedStyles(createStyles);
   const user = useAuthStore((s) => s.user);
   const postPickup = useLocationDraftStore((s) => s.postPickup);
   const postDest = useLocationDraftStore((s) => s.postDest);
@@ -395,7 +397,7 @@ export function PostTripScreen({ navigation }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (colors: ThemeColors) => StyleSheet.create({
   safe: {
     flex: 1,
     backgroundColor: colors.background,

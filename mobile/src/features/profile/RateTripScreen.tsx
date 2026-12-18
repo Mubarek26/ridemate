@@ -11,7 +11,7 @@ import { Input } from '../../components/Input';
 import { RatingStars } from '../../components/RatingStars';
 import { RootStackParamList } from '../../navigation/types';
 import { useAuthStore } from '../../store/authStore';
-import { colors, radius, spacing, touchTarget } from '../../theme';
+import { ThemeColors, radius, spacing, touchTarget, useThemedStyles } from '../../theme';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'RateTrip'>;
 
@@ -26,6 +26,7 @@ const TAG_KEYS = ['onTime', 'friendly', 'clearCommunication', 'paidPromptly'] as
 export function RateTripScreen({ route, navigation }: Props) {
   const { tripId } = route.params;
   const { t } = useTranslation();
+  const styles = useThemedStyles(createStyles);
   const me = useAuthStore((s) => s.user);
   const tripQuery = useTripDetailsQuery(tripId);
 
@@ -143,7 +144,7 @@ export function RateTripScreen({ route, navigation }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (colors: ThemeColors) => StyleSheet.create({
   safe: {
     flex: 1,
     backgroundColor: colors.background,

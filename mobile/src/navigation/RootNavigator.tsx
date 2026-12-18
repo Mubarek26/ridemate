@@ -24,7 +24,8 @@ import { MyTripsScreen } from '../features/trips/MyTripsScreen';
 import { PostTripScreen } from '../features/trips/PostTripScreen';
 import { TripDetailsScreen } from '../features/trips/TripDetailsScreen';
 import { useAuthStore } from '../store/authStore';
-import { colors, radius, shadows } from '../theme';
+import { radius, shadows, useTheme } from '../theme';
+import { triggerHaptic } from '../utils/haptics';
 import { AuthStackParamList, MainTabParamList, RootStackParamList } from './types';
 
 const AuthStack = createNativeStackNavigator<AuthStackParamList>();
@@ -40,14 +41,16 @@ function TabIcon({
   activeName,
   inactiveName,
   color,
+  activeBg,
 }: {
   focused: boolean;
   activeName: keyof typeof Ionicons.glyphMap;
   inactiveName: keyof typeof Ionicons.glyphMap;
   color: string;
+  activeBg: string;
 }) {
   return (
-    <View style={[styles.tabPill, focused && styles.tabPillActive]}>
+    <View style={[styles.tabPill, focused && { backgroundColor: activeBg }]}>
       <Ionicons name={focused ? activeName : inactiveName} size={21} color={color} />
     </View>
   );
@@ -55,9 +58,13 @@ function TabIcon({
 
 function MainTabsNavigator() {
   const { t } = useTranslation();
+  const { colors } = useTheme();
 
   return (
     <Tab.Navigator
+      screenListeners={{
+        tabPress: () => triggerHaptic('light'),
+      }}
       screenOptions={{
         headerShown: false,
         tabBarActiveTintColor: colors.primaryDark,
@@ -84,7 +91,13 @@ function MainTabsNavigator() {
         options={{
           tabBarLabel: t('tabs.home'),
           tabBarIcon: ({ focused, color }) => (
-            <TabIcon focused={focused} activeName="home" inactiveName="home-outline" color={color} />
+            <TabIcon
+              focused={focused}
+              activeName="home"
+              inactiveName="home-outline"
+              color={color}
+              activeBg={colors.primaryLight}
+            />
           ),
         }}
       />
@@ -99,6 +112,7 @@ function MainTabsNavigator() {
               activeName="compass"
               inactiveName="compass-outline"
               color={color}
+              activeBg={colors.primaryLight}
             />
           ),
         }}
@@ -114,6 +128,7 @@ function MainTabsNavigator() {
               activeName="car-sport"
               inactiveName="car-sport-outline"
               color={color}
+              activeBg={colors.primaryLight}
             />
           ),
         }}
@@ -129,6 +144,7 @@ function MainTabsNavigator() {
               activeName="person"
               inactiveName="person-outline"
               color={color}
+              activeBg={colors.primaryLight}
             />
           ),
         }}
@@ -138,6 +154,7 @@ function MainTabsNavigator() {
 }
 
 function AuthNavigator() {
+  const { colors } = useTheme();
   return (
     <AuthStack.Navigator
       screenOptions={{
@@ -164,6 +181,7 @@ function AuthNavigator() {
 
 export function RootNavigator() {
   const { t } = useTranslation();
+  const { colors } = useTheme();
   const accessToken = useAuthStore((s) => s.accessToken);
   const user = useAuthStore((s) => s.user);
 
@@ -266,8 +284,5 @@ const styles = StyleSheet.create({
     borderRadius: radius.full,
     alignItems: 'center',
     justifyContent: 'center',
-  },
-  tabPillActive: {
-    backgroundColor: colors.primaryLight,
   },
 });

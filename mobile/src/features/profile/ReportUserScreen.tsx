@@ -7,7 +7,7 @@ import { apiClient, getApiErrorMessage } from '../../api/client';
 import { Button } from '../../components/Button';
 import { Input } from '../../components/Input';
 import { RootStackParamList } from '../../navigation/types';
-import { colors, radius, spacing, touchTarget } from '../../theme';
+import { ThemeColors, radius, spacing, touchTarget, useThemedStyles } from '../../theme';
 import { showNotice } from '../../utils/dialog';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'ReportUser'>;
@@ -17,6 +17,7 @@ const REASON_KEYS = ['noShow', 'unsafe', 'nonPayment', 'spam', 'other'] as const
 export function ReportUserScreen({ route, navigation }: Props) {
   const { reportedUserId, tripId, reportedName } = route.params;
   const { t } = useTranslation();
+  const styles = useThemedStyles(createStyles);
 
   const [reasonKey, setReasonKey] = useState<(typeof REASON_KEYS)[number]>('noShow');
   const [details, setDetails] = useState('');
@@ -87,7 +88,7 @@ export function ReportUserScreen({ route, navigation }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (colors: ThemeColors) => StyleSheet.create({
   safe: {
     flex: 1,
     backgroundColor: colors.background,

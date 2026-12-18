@@ -1,6 +1,6 @@
 import React from 'react';
 import { Image, StyleSheet, Text, View } from 'react-native';
-import { colors } from '../theme';
+import { ThemeColors, useTheme, useThemedStyles } from '../theme';
 
 interface AvatarProps {
   name: string | null;
@@ -10,6 +10,9 @@ interface AvatarProps {
 }
 
 export function Avatar({ name, uri, size = 44, ringColor }: AvatarProps) {
+  const { colors } = useTheme();
+  const styles = useThemedStyles(createStyles);
+
   const initials = (name ?? '?')
     .trim()
     .split(/\s+/)
@@ -53,17 +56,18 @@ export function Avatar({ name, uri, size = 44, ringColor }: AvatarProps) {
   );
 }
 
-const styles = StyleSheet.create({
-  fallback: {
-    backgroundColor: colors.primaryLight,
-    borderWidth: 1.5,
-    borderColor: '#C5E6D9',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  initials: {
-    color: colors.primaryDark,
-    fontWeight: '800',
-    letterSpacing: 0.4,
-  },
-});
+const createStyles = (theme: ThemeColors) =>
+  StyleSheet.create({
+    fallback: {
+      backgroundColor: theme.primaryLight,
+      borderWidth: 1.5,
+      borderColor: theme.primaryBorder,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    initials: {
+      color: theme.primaryDark,
+      fontWeight: '800',
+      letterSpacing: 0.4,
+    },
+  });

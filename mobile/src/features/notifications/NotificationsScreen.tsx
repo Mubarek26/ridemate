@@ -9,13 +9,24 @@ import { apiClient, getApiErrorMessage } from '../../api/client';
 import { useNotificationsQuery } from '../../api/hooks';
 import { Button } from '../../components/Button';
 import { RootStackParamList } from '../../navigation/types';
-import { colors, radius, shadows, spacing, touchTarget } from '../../theme';
+import {
+  radius,
+  shadows,
+  spacing,
+  ThemeColors,
+  touchTarget,
+  useTheme,
+  useThemedStyles,
+} from '../../theme';
 import { NotificationItem } from '../../types/api';
 import { formatDateTime } from '../../utils/format';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Notifications'>;
 
-function iconForType(type: string): {
+function iconForType(
+  type: string,
+  colors: ThemeColors,
+): {
   name: keyof typeof Ionicons.glyphMap;
   color: string;
   bg: string;
@@ -49,6 +60,8 @@ function iconForType(type: string): {
 
 export function NotificationsScreen({ navigation }: Props) {
   const { t, i18n } = useTranslation();
+  const { colors } = useTheme();
+  const styles = useThemedStyles(createStyles);
   const qc = useQueryClient();
   const query = useNotificationsQuery();
 
@@ -83,7 +96,7 @@ export function NotificationsScreen({ navigation }: Props) {
         onRefresh={() => void query.refetch()}
         renderItem={({ item }) => {
           const unread = !item.readAt;
-          const icon = iconForType(item.type);
+          const icon = iconForType(item.type, colors);
           return (
             <TouchableOpacity
               onPress={() => void handlePress(item)}
@@ -136,98 +149,99 @@ export function NotificationsScreen({ navigation }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
-  safe: {
-    flex: 1,
-    backgroundColor: colors.background,
-  },
-  list: {
-    padding: spacing.lg,
-    gap: spacing.sm + 2,
-    flexGrow: 1,
-  },
-  card: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    minHeight: touchTarget.minHeight,
-    backgroundColor: colors.surface,
-    borderRadius: radius.lg,
-    padding: spacing.md + 2,
-    borderWidth: 1,
-    borderColor: colors.border,
-    gap: spacing.md,
-    ...shadows.sm,
-  },
-  unreadCard: {
-    borderColor: colors.primary,
-    backgroundColor: colors.primarySoft,
-  },
-  iconCircle: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  textCol: {
-    flex: 1,
-  },
-  titleRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: spacing.sm,
-  },
-  title: {
-    flex: 1,
-    fontSize: 15,
-    fontWeight: '700',
-    color: colors.text,
-  },
-  unreadDot: {
-    width: 8,
-    height: 8,
-    borderRadius: 4,
-    backgroundColor: colors.primary,
-  },
-  body: {
-    fontSize: 13,
-    color: colors.textSecondary,
-    marginVertical: 4,
-    lineHeight: 18,
-  },
-  time: {
-    fontSize: 11,
-    color: colors.textMuted,
-  },
-  emptyBox: {
-    backgroundColor: colors.surface,
-    borderRadius: radius.xl,
-    padding: spacing.xl,
-    borderWidth: 1,
-    borderColor: colors.border,
-    alignItems: 'center',
-    marginTop: spacing.md,
-    ...shadows.sm,
-  },
-  emptyIconCircle: {
-    width: 56,
-    height: 56,
-    borderRadius: 28,
-    backgroundColor: colors.primaryLight,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: spacing.md,
-  },
-  emptyErrorCircle: {
-    backgroundColor: colors.dangerLight,
-  },
-  emptyText: {
-    color: colors.textSecondary,
-    fontSize: 14,
-    textAlign: 'center',
-  },
-  retryBtn: {
-    marginTop: spacing.md,
-  },
-});
+const createStyles = (theme: ThemeColors) =>
+  StyleSheet.create({
+    safe: {
+      flex: 1,
+      backgroundColor: theme.background,
+    },
+    list: {
+      padding: spacing.lg,
+      gap: spacing.sm + 2,
+      flexGrow: 1,
+    },
+    card: {
+      flexDirection: 'row',
+      alignItems: 'flex-start',
+      minHeight: touchTarget.minHeight,
+      backgroundColor: theme.surface,
+      borderRadius: radius.lg,
+      padding: spacing.md + 2,
+      borderWidth: 1,
+      borderColor: theme.border,
+      gap: spacing.md,
+      ...shadows.sm,
+    },
+    unreadCard: {
+      borderColor: theme.primary,
+      backgroundColor: theme.primarySoft,
+    },
+    iconCircle: {
+      width: 40,
+      height: 40,
+      borderRadius: 20,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    textCol: {
+      flex: 1,
+    },
+    titleRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      gap: spacing.sm,
+    },
+    title: {
+      flex: 1,
+      fontSize: 15,
+      fontWeight: '700',
+      color: theme.text,
+    },
+    unreadDot: {
+      width: 8,
+      height: 8,
+      borderRadius: 4,
+      backgroundColor: theme.primary,
+    },
+    body: {
+      fontSize: 13,
+      color: theme.textSecondary,
+      marginVertical: 4,
+      lineHeight: 18,
+    },
+    time: {
+      fontSize: 11,
+      color: theme.textMuted,
+    },
+    emptyBox: {
+      backgroundColor: theme.surface,
+      borderRadius: radius.xl,
+      padding: spacing.xl,
+      borderWidth: 1,
+      borderColor: theme.border,
+      alignItems: 'center',
+      marginTop: spacing.md,
+      ...shadows.sm,
+    },
+    emptyIconCircle: {
+      width: 56,
+      height: 56,
+      borderRadius: 28,
+      backgroundColor: theme.primaryLight,
+      alignItems: 'center',
+      justifyContent: 'center',
+      marginBottom: spacing.md,
+    },
+    emptyErrorCircle: {
+      backgroundColor: theme.dangerLight,
+    },
+    emptyText: {
+      color: theme.textSecondary,
+      fontSize: 14,
+      textAlign: 'center',
+    },
+    retryBtn: {
+      marginTop: spacing.md,
+    },
+  });

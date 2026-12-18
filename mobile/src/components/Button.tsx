@@ -8,7 +8,8 @@ import {
   View,
   ViewStyle,
 } from 'react-native';
-import { colors, radius, shadows, spacing, touchTarget } from '../theme';
+import { radius, shadows, spacing, ThemeColors, touchTarget, useTheme, useThemedStyles } from '../theme';
+import { triggerHaptic } from '../utils/haptics';
 
 type ButtonVariant = 'primary' | 'secondary' | 'outline' | 'danger';
 
@@ -31,6 +32,8 @@ export function Button({
   icon,
   style,
 }: ButtonProps) {
+  const { colors } = useTheme();
+  const styles = useThemedStyles(createStyles);
   const isDisabled = disabled || loading;
   const contentColor =
     variant === 'outline'
@@ -42,7 +45,10 @@ export function Button({
   return (
     <TouchableOpacity
       activeOpacity={0.82}
-      onPress={onPress}
+      onPress={() => {
+        triggerHaptic('light');
+        onPress();
+      }}
       disabled={isDisabled}
       accessibilityRole="button"
       accessibilityLabel={title}
@@ -77,54 +83,55 @@ export function Button({
   );
 }
 
-const styles = StyleSheet.create({
-  base: {
-    minHeight: touchTarget.minHeight + 4,
-    paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.md,
-    borderRadius: radius.md,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  contentRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: spacing.sm,
-  },
-  primary: {
-    backgroundColor: colors.primary,
-    ...shadows.primary,
-  },
-  secondary: {
-    backgroundColor: colors.primaryLight,
-    borderWidth: 1,
-    borderColor: '#CBE7DC',
-  },
-  outline: {
-    backgroundColor: colors.surface,
-    borderWidth: 1.5,
-    borderColor: colors.primary,
-  },
-  danger: {
-    backgroundColor: colors.danger,
-    ...shadows.sm,
-  },
-  disabled: {
-    opacity: 0.52,
-    shadowOpacity: 0,
-    elevation: 0,
-  },
-  text: {
-    color: colors.white,
-    fontSize: 15,
-    fontWeight: '700',
-    letterSpacing: 0.1,
-  },
-  outlineText: {
-    color: colors.primary,
-  },
-  secondaryText: {
-    color: colors.primaryDark,
-  },
-});
+const createStyles = (theme: ThemeColors) =>
+  StyleSheet.create({
+    base: {
+      minHeight: touchTarget.minHeight + 4,
+      paddingHorizontal: spacing.lg,
+      paddingVertical: spacing.md,
+      borderRadius: radius.md,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    contentRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'center',
+      gap: spacing.sm,
+    },
+    primary: {
+      backgroundColor: theme.primary,
+      ...shadows.primary,
+    },
+    secondary: {
+      backgroundColor: theme.primaryLight,
+      borderWidth: 1,
+      borderColor: theme.primaryBorder,
+    },
+    outline: {
+      backgroundColor: theme.surface,
+      borderWidth: 1.5,
+      borderColor: theme.primary,
+    },
+    danger: {
+      backgroundColor: theme.danger,
+      ...shadows.sm,
+    },
+    disabled: {
+      opacity: 0.52,
+      shadowOpacity: 0,
+      elevation: 0,
+    },
+    text: {
+      color: theme.white,
+      fontSize: 15,
+      fontWeight: '700',
+      letterSpacing: 0.1,
+    },
+    outlineText: {
+      color: theme.primary,
+    },
+    secondaryText: {
+      color: theme.primaryDark,
+    },
+  });

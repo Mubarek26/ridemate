@@ -22,7 +22,7 @@ import { Avatar } from '../../components/Avatar';
 import { Button } from '../../components/Button';
 import { Input } from '../../components/Input';
 import { useAuthStore } from '../../store/authStore';
-import { colors, radius, shadows, spacing, touchTarget } from '../../theme';
+import { ThemeColors, radius, shadows, spacing, touchTarget, useTheme, useThemedStyles } from '../../theme';
 
 const schema = z.object({
   fullName: z.string().min(2).max(80),
@@ -32,6 +32,8 @@ type FormValues = z.infer<typeof schema>;
 
 export function ProfileSetupScreen({ isEdit = false }: { isEdit?: boolean }) {
   const { t } = useTranslation();
+  const { colors } = useTheme();
+  const styles = useThemedStyles(createStyles);
   const navigation = useNavigation();
   const user = useAuthStore((s) => s.user);
   const updateProfile = useUpdateProfileMutation();
@@ -198,7 +200,7 @@ export function ProfileSetupScreen({ isEdit = false }: { isEdit?: boolean }) {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (colors: ThemeColors) => StyleSheet.create({
   safe: {
     flex: 1,
     backgroundColor: colors.background,

@@ -11,13 +11,15 @@ import { Avatar } from '../../components/Avatar';
 import { Button } from '../../components/Button';
 import { RootStackParamList } from '../../navigation/types';
 import { useAuthStore } from '../../store/authStore';
-import { colors, radius, shadows, spacing } from '../../theme';
+import { ThemeColors, radius, shadows, spacing, useTheme, useThemedStyles } from '../../theme';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'PublicProfile'>;
 
 export function PublicProfileScreen({ route, navigation }: Props) {
   const { userId } = route.params;
   const { t } = useTranslation();
+  const { colors } = useTheme();
+  const styles = useThemedStyles(createStyles);
   const qc = useQueryClient();
   const me = useAuthStore((s) => s.user);
   const profileQuery = usePublicProfileQuery(userId);
@@ -132,7 +134,7 @@ export function PublicProfileScreen({ route, navigation }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (colors: ThemeColors) => StyleSheet.create({
   safe: {
     flex: 1,
     backgroundColor: colors.background,

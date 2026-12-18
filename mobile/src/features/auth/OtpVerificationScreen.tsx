@@ -10,13 +10,15 @@ import { Button } from '../../components/Button';
 import { Input } from '../../components/Input';
 import { AuthStackParamList } from '../../navigation/types';
 import { useAuthStore } from '../../store/authStore';
-import { colors, radius, shadows, spacing, touchTarget } from '../../theme';
+import { ThemeColors, radius, shadows, spacing, touchTarget, useTheme, useThemedStyles } from '../../theme';
 
 type Props = NativeStackScreenProps<AuthStackParamList, 'OtpVerification'>;
 
 export function OtpVerificationScreen({ route }: Props) {
   const { phone } = route.params;
   const { t } = useTranslation();
+  const { colors } = useTheme();
+  const styles = useThemedStyles(createStyles);
   const verifyOtp = useVerifyOtpMutation();
   const requestOtp = useRequestOtpMutation();
   const setSession = useAuthStore((s) => s.setSession);
@@ -114,7 +116,7 @@ export function OtpVerificationScreen({ route }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (colors: ThemeColors) => StyleSheet.create({
   safe: {
     flex: 1,
     backgroundColor: colors.background,
