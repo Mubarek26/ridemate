@@ -1,9 +1,10 @@
 import React, { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
-import { Ban, CheckCircle2, Search, ShieldAlert } from 'lucide-react';
+import { Ban, CheckCircle2, Search, ShieldAlert, Star, Users, X } from 'lucide-react';
 import { adminApi } from '../api/adminApi';
 import { getApiErrorMessage } from '../api/client';
+import { AvatarBadge, EmptyState, PaginationBar } from '../components/ui';
 import { loadAuthState } from '../store/authStore';
 import type { AdminUserItem } from '../types/admin';
 
@@ -52,12 +53,14 @@ export const UsersPage: React.FC = () => {
     <div className="space-y-6">
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900">Users Management</h1>
-          <p className="text-sm text-slate-500">Search passengers, review trust metrics, and manage bans</p>
+          <h1 className="text-2xl font-bold tracking-tight text-slate-900">Users Management</h1>
+          <p className="mt-0.5 text-sm text-slate-500">
+            Search passengers, review trust metrics, and enforce account bans
+          </p>
         </div>
 
-        <div className="relative w-full sm:w-72">
-          <Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
+        <div className="relative w-full sm:w-80">
+          <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
           <input
             type="text"
             value={q}
@@ -66,12 +69,25 @@ export const UsersPage: React.FC = () => {
               setPage(1);
             }}
             placeholder="Search name or phone..."
-            className="w-full rounded-lg border border-slate-300 bg-white py-2 pl-9 pr-3 text-sm focus:border-emeraldBrand focus:outline-none"
+            className="bo-input py-2 pl-10 pr-9"
           />
+          {q && (
+            <button
+              type="button"
+              onClick={() => {
+                setQ('');
+                setPage(1);
+              }}
+              aria-label="Clear search"
+              className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-md p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-600"
+            >
+              <X className="h-3.5 w-3.5" />
+            </button>
+          )}
         </div>
       </div>
 
-      <div className="flex flex-wrap gap-2">
+      <div className="inline-flex flex-wrap gap-1.5 rounded-2xl border border-slate-200/80 bg-white p-1.5 shadow-sm">
         {filters.map((f) => (
           <button
             key={f.id}
@@ -80,10 +96,10 @@ export const UsersPage: React.FC = () => {
               setFilter(f.id);
               setPage(1);
             }}
-            className={`rounded-lg px-3.5 py-1.5 text-sm font-medium transition ${
+            className={`rounded-xl px-4 py-1.5 text-sm font-semibold transition ${
               filter === f.id
-                ? 'bg-emeraldBrand text-white'
-                : 'border border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
+                ? 'bg-emeraldBrand text-white shadow-sm'
+                : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
             }`}
           >
             {f.label}
@@ -92,80 +108,97 @@ export const UsersPage: React.FC = () => {
       </div>
 
       {actionError && (
-        <div className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+        <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
           {actionError}
         </div>
       )}
 
-      <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+      <div className="bo-card overflow-hidden">
         <div className="overflow-x-auto">
           <table className="min-w-full divide-y divide-slate-200 text-left text-sm">
-            <thead className="bg-slate-50 text-xs font-semibold uppercase text-slate-500">
+            <thead className="bg-slate-50/90 text-xs font-bold uppercase tracking-wider text-slate-500">
               <tr>
-                <th className="px-4 py-3">User</th>
-                <th className="px-4 py-3">Rating</th>
-                <th className="px-4 py-3">Trips / No-Shows</th>
-                <th className="px-4 py-3">Status</th>
-                <th className="px-4 py-3 text-right">Actions</th>
+                <th className="px-5 py-3.5">User</th>
+                <th className="px-5 py-3.5">Rating</th>
+                <th className="px-5 py-3.5">Trips / No-Shows</th>
+                <th className="px-5 py-3.5">Status</th>
+                <th className="px-5 py-3.5 text-right">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
               {usersQuery.isLoading ? (
                 <tr>
-                  <td colSpan={5} className="px-4 py-8 text-center text-slate-500">
+                  <td colSpan={5} className="px-5 py-12 text-center text-slate-500">
                     Loading users...
                   </td>
                 </tr>
               ) : usersQuery.data?.items.length === 0 ? (
                 <tr>
-                  <td colSpan={5} className="px-4 py-8 text-center text-slate-500">
-                    No matching users found
+                  <td colSpan={5} className="px-5 py-4">
+                    <EmptyState
+                      icon={Users}
+                      title="No matching users found"
+                      subtitle="Try clearing your search or switching status filters."
+                    />
                   </td>
                 </tr>
               ) : (
                 usersQuery.data?.items.map((u) => (
-                  <tr key={u.id} className="hover:bg-slate-50">
-                    <td className="px-4 py-3">
-                      <Link
-                        to={`/users/${u.id}`}
-                        className="font-semibold text-emeraldBrand hover:underline"
+                  <tr key={u.id} className="transition-colors hover:bg-slate-50/80">
+                    <td className="px-5 py-3.5">
+                      <div className="flex items-center gap-3">
+                        <AvatarBadge name={u.fullName ?? u.phone} size="sm" />
+                        <div>
+                          <Link
+                            to={`/users/${u.id}`}
+                            className="font-semibold text-slate-900 hover:text-emeraldBrand hover:underline"
+                          >
+                            {u.fullName ?? u.phone}
+                          </Link>
+                          <p className="text-xs text-slate-500">{u.phone}</p>
+                        </div>
+                      </div>
+                    </td>
+                    <td className="px-5 py-3.5 text-slate-700">
+                      <div className="inline-flex items-center gap-1 font-medium">
+                        <Star className="h-3.5 w-3.5 fill-amber-400 text-amber-400" />
+                        <span>{u.ratingAvg.toFixed(1)}</span>
+                        <span className="text-xs text-slate-400">({u.ratingCount})</span>
+                      </div>
+                    </td>
+                    <td className="px-5 py-3.5 text-slate-700">
+                      <span className="font-medium">{u.tripsCompleted}</span> completed ·{' '}
+                      <span
+                        className={
+                          u.noShowCount >= 3 ? 'font-bold text-amber-700' : 'text-slate-500'
+                        }
                       >
-                        {u.fullName ?? u.phone}
-                      </Link>
-                      <p className="text-xs text-slate-500">{u.phone}</p>
-                    </td>
-                    <td className="px-4 py-3 text-slate-700">
-                      {u.ratingAvg.toFixed(1)} ({u.ratingCount})
-                    </td>
-                    <td className="px-4 py-3 text-slate-700">
-                      {u.tripsCompleted} completed ·{' '}
-                      <span className={u.noShowCount >= 3 ? 'font-semibold text-amber-700' : ''}>
                         {u.noShowCount} no-shows
                       </span>
                     </td>
-                    <td className="px-4 py-3">
+                    <td className="px-5 py-3.5">
                       <div className="flex flex-wrap gap-1.5">
                         {u.isBanned ? (
-                          <span className="inline-flex items-center gap-1 rounded-full bg-red-100 px-2.5 py-0.5 text-xs font-semibold text-red-700">
+                          <span className="inline-flex items-center gap-1 rounded-full bg-red-50 px-2.5 py-0.5 text-xs font-semibold text-red-700 ring-1 ring-inset ring-red-200">
                             <Ban className="h-3 w-3" /> Banned
                           </span>
                         ) : (
-                          <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-semibold text-emerald-700">
+                          <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-semibold text-emerald-700 ring-1 ring-inset ring-emerald-200">
                             <CheckCircle2 className="h-3 w-3" /> Active
                           </span>
                         )}
                         {u.isFlagged && (
-                          <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-semibold text-amber-800">
+                          <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2.5 py-0.5 text-xs font-semibold text-amber-800 ring-1 ring-inset ring-amber-200">
                             <ShieldAlert className="h-3 w-3" /> Flagged
                           </span>
                         )}
                       </div>
                     </td>
-                    <td className="px-4 py-3 text-right">
+                    <td className="px-5 py-3.5 text-right">
                       <div className="inline-flex items-center gap-2">
                         <Link
                           to={`/users/${u.id}`}
-                          className="rounded-md border border-slate-200 px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-100"
+                          className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-50"
                         >
                           Inspect
                         </Link>
@@ -176,9 +209,9 @@ export const UsersPage: React.FC = () => {
                               setBanTarget(u);
                               setBanReason('');
                             }}
-                            className={`rounded-md px-2.5 py-1 text-xs font-medium ${
+                            className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
                               u.isBanned
-                                ? 'bg-emeraldBrand-light text-emeraldBrand-dark hover:bg-emerald-200'
+                                ? 'bg-emeraldBrand-light text-emeraldBrand-dark hover:bg-emerald-200/70'
                                 : 'bg-red-50 text-red-700 hover:bg-red-100'
                             }`}
                           >
@@ -194,34 +227,18 @@ export const UsersPage: React.FC = () => {
           </table>
         </div>
 
-        <div className="flex items-center justify-between border-t border-slate-200 px-4 py-3 text-xs text-slate-600">
-          <span>
-            Page {page} of {totalPages} ({usersQuery.data?.total ?? 0} total)
-          </span>
-          <div className="flex gap-2">
-            <button
-              type="button"
-              disabled={page <= 1}
-              onClick={() => setPage((p) => p - 1)}
-              className="rounded border border-slate-200 px-2.5 py-1 disabled:opacity-40"
-            >
-              Previous
-            </button>
-            <button
-              type="button"
-              disabled={page >= totalPages}
-              onClick={() => setPage((p) => p + 1)}
-              className="rounded border border-slate-200 px-2.5 py-1 disabled:opacity-40"
-            >
-              Next
-            </button>
-          </div>
-        </div>
+        <PaginationBar
+          page={page}
+          totalPages={totalPages}
+          totalItems={usersQuery.data?.total ?? 0}
+          onPrev={() => setPage((p) => p - 1)}
+          onNext={() => setPage((p) => p + 1)}
+        />
       </div>
 
       {banTarget && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4">
-          <div className="w-full max-w-md rounded-xl bg-white p-6 shadow-xl">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-[1px]">
+          <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl">
             <h2 className="text-lg font-bold text-slate-900">
               {banTarget.isBanned
                 ? `Unban ${banTarget.fullName ?? banTarget.phone}?`
@@ -233,7 +250,7 @@ export const UsersPage: React.FC = () => {
                 : 'Revokes active sessions immediately and prevents future logins.'}
             </p>
             <div className="mt-4">
-              <label className="mb-1 block text-xs font-semibold uppercase text-slate-500">
+              <label className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-slate-500">
                 Audit Reason
               </label>
               <textarea
@@ -245,14 +262,14 @@ export const UsersPage: React.FC = () => {
                     ? 'Reason for restoring account...'
                     : 'Reason for suspending user...'
                 }
-                className="w-full rounded-lg border border-slate-300 p-2.5 text-sm focus:border-emeraldBrand focus:outline-none"
+                className="bo-input"
               />
             </div>
             <div className="mt-5 flex justify-end gap-2">
               <button
                 type="button"
                 onClick={() => setBanTarget(null)}
-                className="rounded-lg border border-slate-200 px-4 py-2 text-sm font-medium text-slate-700"
+                className="bo-btn-secondary"
               >
                 Cancel
               </button>
@@ -266,9 +283,7 @@ export const UsersPage: React.FC = () => {
                     reason: banReason.trim() || undefined,
                   })
                 }
-                className={`rounded-lg px-4 py-2 text-sm font-semibold text-white ${
-                  banTarget.isBanned ? 'bg-emeraldBrand' : 'bg-red-600'
-                }`}
+                className={banTarget.isBanned ? 'bo-btn-primary' : 'bo-btn-danger'}
               >
                 {banMutation.isPending
                   ? 'Saving...'

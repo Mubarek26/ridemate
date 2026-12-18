@@ -1,3 +1,31 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+@layer base {
+  body {
+    @apply bg-slate-50 text-slate-900 antialiased selection:bg-emeraldBrand/15 selection:text-emeraldBrand-dark;
+  }
+}
+
+@layer components {
+  .bo-card {
+    @apply rounded-2xl border border-slate-200/90 bg-white shadow-sm;
+  }
+
+  .bo-input {
+    @apply w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 transition focus:border-emeraldBrand focus:outline-none focus:ring-4 focus:ring-emeraldBrand/15;
+  }
+
+  .bo-btn-primary {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl bg-emeraldBrand px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-emeraldBrand-dark focus:outline-none focus:ring-4 focus:ring-emeraldBrand/25 disabled:cursor-not-allowed disabled:opacity-50;
+  }
+
+  .bo-btn-secondary {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-50 focus:outline-none focus:ring-4 focus:ring-slate-200/60 disabled:cursor-not-allowed disabled:opacity-50;
+  }
+
+  .bo-btn-danger {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl bg-red-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-red-700 focus:outline-none focus:ring-4 focus:ring-red-500/25 disabled:cursor-not-allowed disabled:opacity-50;
+  }
+}
