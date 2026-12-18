@@ -107,11 +107,7 @@ export default function App() {
     });
 
     socket.on('connect_error', () => {
-      void refreshAccessToken().then((fresh) => {
-        if (fresh) {
-          socket.auth = { token: fresh };
-        }
-      });
+      // Let Socket.IO retry on transient network/startup errors without forcing token refresh
     });
 
     return () => {

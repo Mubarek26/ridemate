@@ -49,8 +49,13 @@ export async function refreshAccessToken(): Promise<string | null> {
           .setSession(res.data.accessToken, res.data.refreshToken, res.data.user);
         return res.data.accessToken;
       })
-      .catch(async () => {
-        await useAuthStore.getState().clearSession();
+      .catch(async (err: unknown) => {
+        const status = axios.isAxiosError(err) ? err.response?.status : undefined;
+        // Only clear local session if the server explicitly rejected the refresh token (401/403).
+        // Never log the user out on network errors, timeouts, or backend cold-starts/restarts (5xx).
+        if (status === 401 || status === 403) {
+          await useAuthStore.getState().clearSession();
+        }
         return null;
       })
       .finally(() => {

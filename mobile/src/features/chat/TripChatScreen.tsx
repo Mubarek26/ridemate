@@ -164,11 +164,6 @@ export function TripChatScreen({ route, navigation }: Props) {
 
     socket.on('connect_error', () => {
       setSocketState('disconnected');
-      void refreshAccessToken().then((fresh) => {
-        if (fresh) {
-          socket.auth = { token: fresh };
-        }
-      });
     });
 
     socket.on('new_message', (msg: ChatMessage) => {
